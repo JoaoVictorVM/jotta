@@ -1,0 +1,60 @@
+"""``jotta eval``: run the eval cases of this repository against an agent."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+from jotta.core.state import JSONDict
+from jotta.evals.cases import CaseError, load_cases
+from jotta.evals.runner import DockerSandbox, build_image, run_case
+
+EXIT_INVALID = 2
+
+
+def default_output() -> Path:
+    return Path.home() / ".jotta" / "eval-runs"
+
+
+def summary(result: JSONDict) -> JSONDict:
+    keys = ("run_id", "case", "agent", "model", "profile", "passed", "checks", "duration_seconds", "timed_out")
+    usage = result["usage"]["totals"]
+    return {
+        **{key: result[key] for key in keys},
+        "estimated_cost_usd": usage["estimated_cost_usd"],
+        "result": str(Path(result["folder"]) / "result.json"),
+    }
+
+
+def run(args: argparse.Namespace) -> int:
+    evals = Path(args.evals).resolve()
+    try:
+        if args.pricing and not Path(args.pricing).is_file():
+            raise CaseError(f"no pricing file {args.pricing}")
+        if shutil.which("docker") is None:
+            raise CaseError("docker is not installed or not on PATH")
+        cases = load_cases(evals / "cases")
+        case = next((item for item in cases if item["id"] == args.case), None)
+        if case is None:
+            raise CaseError(f"unknown case {args.case}")
+        image = args.image or build_image(evals.parent, evals)
+        result = run_case(
+            case,
+            cases,
+            evals,
+            Path(args.output).resolve() if args.output else default_output(),
+            DockerSandbox(image),
+            agent=args.agent,
+            model=args.model,
+            profile=args.profile,
+            timeout=args.timeout,
+            pricing=Path(args.pricing).resolve() if args.pricing else None,
+        )
+    except CaseError as exc:
+        print(json.dumps({"status": "invalid", "error": str(exc)}), file=sys.stdout)
+        return EXIT_INVALID
+    print(json.dumps(summary(result), ensure_ascii=False, indent=2))
+    return 0 if result["passed"] else 1

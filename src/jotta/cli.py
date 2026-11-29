@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from jotta import __version__
 from jotta.adapters.permissions import PROFILES
 from jotta.budget import guard
-from jotta.commands import adapter, doctor, gates, install, run, scope, status, tasks, usage
+from jotta.commands import adapter, doctor, evals, gates, install, run, scope, status, tasks, usage
 from jotta.core.paths import ProjectNotFoundError, ProjectPaths, find_root
 from jotta.hooks import command as hook_command
 from jotta.isolation import orca
@@ -230,6 +230,22 @@ def _add_usage_command(subparsers: SubParsers) -> None:
     export.set_defaults(handler=lambda args, paths: usage.export_trace(paths, args.run_id, args.dry_run))
 
 
+def _add_eval_command(subparsers: SubParsers) -> None:
+    eval_parser = subparsers.add_parser("eval", help="Run the eval cases of the Jotta repository against an agent.")
+    sub = eval_parser.add_subparsers(dest="eval_command", metavar="<eval-command>", required=True)
+    run_parser = sub.add_parser("run", help="Run one case end to end in Docker and write its result as JSON.")
+    run_parser.add_argument("--case", required=True, help="case id from evals/cases/")
+    run_parser.add_argument("--profile", choices=PROFILES, default="lean")
+    run_parser.add_argument("--model", required=True, help="model passed to the agent, such as claude-sonnet-5-5")
+    run_parser.add_argument("--agent", choices=["claude", "codex"], default="claude")
+    run_parser.add_argument("--evals", default="evals", help="the evals folder of a Jotta checkout (default: ./evals)")
+    run_parser.add_argument("--output", help="folder for the run folders (default: ~/.jotta/eval-runs)")
+    run_parser.add_argument("--timeout", type=float, default=1800.0, help="seconds before the agent is stopped")
+    run_parser.add_argument("--pricing", help="a pricing.json with the model prices used to estimate the cost")
+    run_parser.add_argument("--image", help="use this Docker image instead of building evals/docker/Dockerfile")
+    run_parser.set_defaults(handler=lambda args, _paths: evals.run(args), needs_project=False)
+
+
 def _add_adapter_command(subparsers: SubParsers) -> None:
     adapter_parser = subparsers.add_parser("adapter", help="Generate the native configuration of a coding agent.")
     adapter_parser.add_argument("agent", choices=sorted(adapter.PLANNERS))
@@ -264,6 +280,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_scope_commands(subparsers)
     _add_adapter_command(subparsers)
     _add_usage_command(subparsers)
+    _add_eval_command(subparsers)
     _add_hook_command(subparsers)
     return parser
 
