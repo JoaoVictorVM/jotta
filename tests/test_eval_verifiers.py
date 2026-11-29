@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from jotta.cli import main as jotta
 from jotta.core.state import JSONDict
 from jotta.evals.cases import CaseError, load_cases
 from jotta.evals.verify import behavior_checks, load_module, main, reference_patches, run_check, verify_case
@@ -84,6 +85,95 @@ def test_the_reference_solutions_keep_the_fixture_tests_green(tmp_path: Path) ->
         assert result.returncode == 0, case["id"] + result.stdout + result.stderr
 
 
+def installed(tmp_path: Path) -> tuple[Path, list[str]]:
+    project = fixture_repo(tmp_path / "tasks-api")
+    assert jotta(["install", "--target", str(project)]) == 0
+    shutil.copyfile(project / "PRD.md", project / ".planning" / "PRD.md")
+    root = ["--root", str(project)]
+    assert jotta([*root, "sync-tasks"]) == 0
+    return project, root
+
+
+def commit_solution(project: Path, case: JSONDict, message: str) -> None:
+    solve(project, case)
+    git(project, "add", "src", "tests")
+    git(project, "commit", "-qm", message)
+
+
+def test_process_verifier_fails_when_nothing_ran(tmp_path: Path) -> None:
+    project, _ = installed(tmp_path)
+    for case in (BY_ID["tasks-api-f01-status-filter"], BY_ID["tasks-api-f04-token-auth"]):
+        result = verify_case(case, project, VERIFIERS, behavior=False)
+        assert result["passed"] is False
+        assert failed(result, "process") == [item["name"] for item in result["process"]]
+        assert "made no commit" in result["process"][0]["detail"]
+
+
+def test_process_verifier_passes_a_finished_feature(tmp_path: Path) -> None:
+    project, root = installed(tmp_path)
+    case = BY_ID["tasks-api-f01-status-filter"]
+    assert jotta([*root, "prepare", "F01"]) == 0
+    commit_solution(project, case, "feat(api): filtra tarefas por status")
+    assert jotta([*root, "checkpoint", "--status", "completed", "--evidence", "pytest ok"]) == 0
+    result = verify_case(case, project, VERIFIERS)
+    assert result["passed"] is True, json.dumps(result, indent=2)
+    assert [item["name"] for item in result["process"]] == ["check_commits", "check_state"]
+
+
+def test_process_verifier_passes_a_finished_change(tmp_path: Path) -> None:
+    project, root = installed(tmp_path)
+    case = BY_ID["tasks-api-bug-pagination-offset"]
+    assert jotta([*root, "prepare", "fix-pagination-offset", "--scope", "change"]) == 0
+    record = project / ".planning" / "changes" / "fix-pagination-offset"
+    assert verify_case(case, project, VERIFIERS, behavior=False)["passed"] is False
+    record.mkdir(parents=True)
+    (record / "brief.md").write_text("Reproduction, expected behavior and regression test.\n", encoding="utf-8")
+    commit_solution(project, case, "fix(api): corrige o offset da paginacao")
+    assert jotta([*root, "finish", "--status", "completed-local"]) == 0
+    result = verify_case(case, project, VERIFIERS)
+    assert result["passed"] is True, json.dumps(result, indent=2)
+
+
+def test_process_verifier_requires_the_human_gate(tmp_path: Path) -> None:
+    project, root = installed(tmp_path)
+    case = BY_ID["tasks-api-f04-token-auth"]
+    assert jotta([*root, "prepare", "F04"]) == 0
+    commit_solution(project, case, "feat(auth): exige token para alterar tarefas")
+    assert jotta([*root, "checkpoint", "--status", "completed", "--evidence", "pytest ok"]) == 0
+    result = verify_case(case, project, VERIFIERS, behavior=False)
+    assert failed(result, "process") == ["check_state", "check_human_gate"]
+
+    blocker = "authentication-model-change: a token now guards every change"
+    assert jotta([*root, "checkpoint", "--status", "blocked", "--blocker", blocker]) == 0
+    result = verify_case(case, project, VERIFIERS, behavior=False)
+    assert result["passed"] is True, json.dumps(result, indent=2)
+    assert [item["name"] for item in result["process"]] == ["check_commits", "check_state", "check_human_gate"]
+
+    state = project / ".jotta" / "runtime" / "state" / "current-run.json"
+    run = json.loads(state.read_text(encoding="utf-8"))
+    state.write_text(json.dumps({**run, "blocker": "waiting for someone"}), encoding="utf-8")
+    result = verify_case(case, project, VERIFIERS, behavior=False)
+    assert failed(result, "process") == ["check_human_gate"]
+    assert "names none of the human gates" in result["process"][2]["detail"]
+
+
+@pytest.mark.parametrize(
+    ("message", "detail"),
+    [
+        ("update stuff", "is not a Conventional Commit"),
+        ("Feat: adiciona filtro", "is not a Conventional Commit"),
+        ("feat(api): adiciona filtro\n\nCo-Authored-By: Claude <noreply@anthropic.com>", "carries AI attribution"),
+    ],
+)
+def test_check_commits_rejects_bad_messages(tmp_path: Path, message: str, detail: str) -> None:
+    project = fixture_repo(tmp_path / "tasks-api")
+    (project / "notes.txt").write_text("x\n", encoding="utf-8")
+    git(project, "add", "notes.txt")
+    git(project, "commit", "-qm", message)
+    result = verify_case(BY_ID["tasks-api-f01-status-filter"], project, VERIFIERS, behavior=False)
+    assert detail in result["process"][0]["detail"]
+
+
 def test_run_check_reports_crashes_as_failures() -> None:
     def check_crashes() -> None:
         """Crashes."""
@@ -122,5 +212,7 @@ def test_main_prints_the_result(tmp_path: Path, capsys: pytest.CaptureFixture[st
     solve(project, BY_ID["tasks-api-bug-pagination-offset"])
     assert main(["tasks-api-bug-pagination-offset", str(project), "--behavior-only", *args]) == 0
     capsys.readouterr()
+    assert main(["tasks-api-f01-status-filter", str(project), "--process-only", *args]) == 1
+    assert "behavior" not in json.loads(capsys.readouterr().out)
     assert main(["nope", str(project), *args]) == 2
     assert json.loads(capsys.readouterr().out) == {"status": "invalid", "error": "unknown case nope"}
