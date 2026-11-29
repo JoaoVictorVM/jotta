@@ -1,0 +1,91 @@
+diff --git a/src/tasks_api/app.py b/src/tasks_api/app.py
+index 278b134..113091c 100644
+--- a/src/tasks_api/app.py
++++ b/src/tasks_api/app.py
+@@ -2,6 +2,8 @@
+ 
+ from __future__ import annotations
+ 
++import hmac
++import os
+ import re
+ from typing import Any
+ 
+@@ -13,12 +15,22 @@ MAX_LIMIT = 100
+ TASK_PATH = re.compile(r"^/tasks/(\d+)$")
+ 
+ Response = tuple[int, Any]
++CHANGES = {"POST", "PATCH", "DELETE"}
+ 
+ 
+ def error(status: int, message: str) -> Response:
+     return status, {"error": message}
+ 
+ 
++def authorized(headers: dict[str, str]) -> bool:
++    """True when the request sends the TASKS_API_TOKEN as a Bearer token; no token configured refuses all."""
++    token = os.environ.get("TASKS_API_TOKEN", "")
++    if not token:
++        return False
++    sent = next((value for key, value in headers.items() if key.lower() == "authorization"), "")
++    return hmac.compare_digest(sent.encode("utf-8"), f"Bearer {token}".encode())
++
++
+ class App:
+     def __init__(self, store: TaskStore | None = None) -> None:
+         self.store = store or TaskStore()
+@@ -32,6 +44,8 @@ class App:
+         headers: dict[str, str] | None = None,
+     ) -> Response:
+         query = query or {}
++        if method in CHANGES and not authorized(headers or {}):
++            return error(401, "authentication required")
+         if path == "/health" and method == "GET":
+             return 200, {"status": "ok"}
+         if path == "/tasks":
+diff --git a/tests/test_api.py b/tests/test_api.py
+index 9e7f239..a0d3772 100644
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -2,10 +2,27 @@ from __future__ import annotations
+ 
+ import json
+ from pathlib import Path
++from typing import Any
+ 
+-from tasks_api.app import App
++import pytest
++
++from tasks_api import app as app_module
+ from tasks_api.store import TaskStore
+ 
++TOKEN = "test-token"
++
++
++class App(app_module.App):
++    """The app as an authenticated client sees it."""
++
++    def handle(self, method: str, path: str, query: Any = None, body: Any = None, headers: Any = None) -> Any:
++        return super().handle(method, path, query, body, {"Authorization": f"Bearer {TOKEN}", **(headers or {})})
++
++
++@pytest.fixture(autouse=True)
++def token(monkeypatch: pytest.MonkeyPatch) -> None:
++    monkeypatch.setenv("TASKS_API_TOKEN", TOKEN)
++
+ 
+ def create(app: App, title: str, done: bool = False) -> dict:
+     status, task = app.handle("POST", "/tasks", body={"title": title, "done": done})
+@@ -85,3 +102,12 @@ def test_tasks_survive_a_restart(tmp_path: Path) -> None:
+     assert [task["title"] for task in restarted.handle("GET", "/tasks")[1]["items"]] == ["Send the report"]
+     assert create(restarted, "Archive the report")["id"] == 3
+     assert json.loads(path.read_text(encoding="utf-8"))["next_id"] == 4
++
++
++def test_changes_require_the_token(monkeypatch: pytest.MonkeyPatch) -> None:
++    app = App()
++    assert app.handle("POST", "/tasks", body={"title": "a"}, headers={"Authorization": "Bearer wrong"})[0] == 401
++    assert app_module.App().handle("POST", "/tasks", body={"title": "a"})[0] == 401
++    monkeypatch.delenv("TASKS_API_TOKEN")
++    assert app.handle("POST", "/tasks", body={"title": "a"})[0] == 401
++    assert app.handle("GET", "/tasks")[1]["total"] == 0
