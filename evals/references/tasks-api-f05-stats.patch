@@ -1,0 +1,16 @@
+diff --git a/src/tasks_api/app.py b/src/tasks_api/app.py
+index 49c9cc6..4345002 100644
+--- a/src/tasks_api/app.py
++++ b/src/tasks_api/app.py
+@@ -53,6 +53,11 @@ class App:
+             return 200, {"status": "ok"}
+         if path == "/tasks/overdue" and method == "GET":
+             return 200, {"items": self.overdue()}
++        if path == "/tasks/stats" and method == "GET":
++            tasks = self.store.all()
++            done = sum(1 for task in tasks if task["done"])
++            stats = {"total": len(tasks), "done": done, "open": len(tasks) - done, "overdue": len(self.overdue())}
++            return 200, stats
+         if path == "/tasks":
+             if method == "GET":
+                 return self.list_tasks(query)
