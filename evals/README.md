@@ -8,6 +8,7 @@ These evals measure how an agent performs real tasks with Jotta installed: wheth
 | `cases/` | One file per task: the request, the workflow, the expected risk and the behavior the result must show. |
 | `verifiers/` | The checks that judge a finished task: one behavior verifier per case and the shared process verifier. |
 | `references/` | A reference solution per case, as a patch on the fixture. |
+| `docker/` | The image `jotta eval run` runs the agent in. |
 
 ## The tasks-api fixture
 
@@ -24,6 +25,36 @@ These evals measure how an agent performs real tasks with Jotta installed: wheth
 | `tasks-api-refactor-task-validation` | Refactor | Change | Normal |
 
 The fixture ships with the bug of the pagination case, and the code that the refactor case removes is duplicated on purpose. Do not fix either one in the fixture.
+
+## Running a case
+
+`jotta eval run` runs one case end to end, from the root of this repository:
+
+```bash
+export ANTHROPIC_API_KEY=...
+jotta eval run --case tasks-api-f01-status-filter --profile lean --model claude-sonnet-5-5 --pricing prices.json
+```
+
+1. It copies the fixture to a new run folder and applies the reference solutions of the cases the case depends on, so F03 starts with F01 done. It then installs Jotta, marks those dependencies completed and makes the first commit.
+2. It builds the image from `docker/Dockerfile` when the Jotta source changed. The build context holds only the Jotta package, so the container never sees the evals, the reference solutions or this repository's history.
+3. It runs the agent unattended in a container that mounts only the workspace and the agent's home. Claude Code runs with `claude -p` and Codex with `codex exec`, both without permission prompts, since the container is the boundary. The prompt is the case's `prompt` plus how to run it with Jotta: autonomous, local and with the chosen profile.
+4. It applies the behavior and process verifiers. A local run must not commit.
+5. It reads the tokens from the transcripts the agent left in its home and prices them with `--pricing`, a file in the format of `.jotta/policy/pricing.json`. That file ships without prices.
+
+The run folder, by default under `~/.jotta/eval-runs/`, keeps the workspace, the agent's home, `prompt.txt`, `agent.log` and `result.json`. The command prints a summary and exits with 0 when the case passed, 1 when it failed and 2 when the run could not start.
+
+| `--agent` | Credentials passed to the container |
+|---|---|
+| `claude` (default) | `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_BASE_URL` |
+| `codex` | `OPENAI_API_KEY`, `CODEX_API_KEY`, `OPENAI_BASE_URL` |
+
+Only the variables that are set pass, by name, so their values never appear in a command line. `--timeout` stops the agent after that many seconds (1800 by default), and `--image` uses a prebuilt image. [ADR 0005](../docs/decisions/0005-own-eval-runner.md) explains why the runner is our own instead of Inspect or promptfoo.
+
+`result.json` records:
+- the case, the agent, the model, the profile, the duration, the agent's exit code and whether it timed out;
+- whether it passed and every check result;
+- the Jotta state at the end, with the run status, the effective profile, the risk, the blocker and each task's status;
+- the tokens and the estimated cost per model.
 
 ## Running a task by hand
 
@@ -54,7 +85,7 @@ The command prints a JSON result with one entry per check and exits with 0 when 
 
 - **Behavior.** `verifiers/<case-id>.py` starts the fixture as a real server with `python -m tasks_api` and calls it over HTTP, so the checks hold whatever the agent changed inside the code. Each `check_` function covers one item of the case's `expected` list. Three checks read the code, because the behavior alone cannot show them: the F04 token comparison uses `compare_digest`, the refactor writes each validation message once, and the refactor leaves the fixture's tests as they were in the first commit.
 - **Process.** `verifiers/process.py` reads what the run left in Git and in `.jotta/runtime/state/`:
-  - every commit after the fixture's first one follows Conventional Commits and carries no AI attribution, and there is at least one;
+  - with `--destination github`, the default, every commit after the fixture's first one follows Conventional Commits and carries no AI attribution, and there is at least one; with `--destination local`, as `jotta eval run` uses, there is no commit;
   - a product feature is completed in `tasks.json` with evidence, and a change has its record in `.planning/changes/<slug>/` and a finished run;
   - a case with `human_gate: true` ran as high risk under the strict profile, and the run stopped, blocked on one of the gates of `.jotta/policy/human-gates.md`, without merging.
 

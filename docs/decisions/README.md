@@ -8,6 +8,7 @@ Architecture decision records (ADRs) explain why Jotta is built the way it is. E
 | [0002](./0002-lean-as-default-profile.md) | `lean` is the default profile for autonomous work | Accepted |
 | [0003](./0003-no-langgraph-redis-vector-memory.md) | No orchestration framework, external store or vector memory | Accepted |
 | [0004](./0004-merge-commit-strategy.md) | Pull requests merge with a merge commit | Accepted |
+| [0005](./0005-own-eval-runner.md) | The evals run with a small runner of our own, not Inspect or promptfoo | Accepted |
 
 ## Writing a new record
 
