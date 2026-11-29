@@ -74,15 +74,24 @@ def run_check(check: Callable[..., Any], *args: Any) -> JSONDict:
 
 
 def verify_case(
-    case: JSONDict, project: Path, verifiers: Path, *, behavior: bool = True, process: bool = True
+    case: JSONDict,
+    project: Path,
+    verifiers: Path,
+    *,
+    behavior: bool = True,
+    process: bool = True,
+    destination: str = "github",
 ) -> JSONDict:
-    """Run the behavior checks, the process checks or both of ``case`` against ``project``."""
+    """Run the behavior checks, the process checks or both of ``case`` against ``project``.
+
+    ``destination`` is where the run delivered its work: a ``github`` run must commit, a ``local`` one must not.
+    """
     result: JSONDict = {"case": case["id"], "project": str(project)}
     if behavior:
         module = load_module(verifiers / f"{case['id']}.py")
         result["behavior"] = [run_check(check, project) for check in behavior_checks(module)]
     if process:
-        checks = load_module(verifiers / PROCESS).checks_for(case)
+        checks = load_module(verifiers / PROCESS).checks_for(case, destination)
         result["process"] = [run_check(check, project, case) for check in checks]
     results = [*result.get("behavior", []), *result.get("process", [])]
     result["passed"] = bool(results) and all(item["passed"] for item in results)
@@ -113,6 +122,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("case", help="the case id, such as tasks-api-f01-status-filter")
     parser.add_argument("project", type=Path, help="the project folder the task ran in")
     parser.add_argument("--evals", type=Path, default=Path("evals"), help="the evals folder (default: ./evals)")
+    parser.add_argument(
+        "--destination",
+        choices=["github", "local"],
+        default="github",
+        help="where the run delivered its work: github must commit, local must not (default: github)",
+    )
     only = parser.add_mutually_exclusive_group()
     only.add_argument("--behavior-only", action="store_true", help="skip the process checks")
     only.add_argument("--process-only", action="store_true", help="skip the behavior checks")
@@ -127,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
             args.evals / "verifiers",
             behavior=not args.process_only,
             process=not args.behavior_only,
+            destination=args.destination,
         )
     except CaseError as exc:
         print(json.dumps({"status": "invalid", "error": str(exc)}))
