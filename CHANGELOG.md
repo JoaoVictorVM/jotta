@@ -34,6 +34,7 @@ All notable changes to this project are recorded here.
 - Adds an optional OpenTelemetry export: `jotta export-trace`, and `jotta finish` when `telemetry.otel.enabled` is set, send the run's measured usage as an OTLP/HTTP trace with spans per run, feature, stage and model. It is off by default.
 - Adds `evals/`: the `tasks-api` fixture app with a PRD of five features, and seven eval cases in `evals/cases/` covering features, a bug, a refactor and a high-risk authentication task.
 - Adds the eval verifiers in `evals/verifiers/`: one behavior verifier per case, which calls the fixture over HTTP, and process verifiers for the commits, the human gate and the Jotta state. `python -m jotta.evals.verify` runs them, and `evals/references/` holds a reference solution per case.
+- Adds `jotta eval run`, which runs one eval case end to end: it prepares the fixture with Jotta installed, runs Claude Code or Codex unattended in a Docker container, applies the verifiers, measures the tokens from the agent's transcripts and writes `result.json`. The process verifier now expects no commit from a local run.
 
 ## 0.5.0
 

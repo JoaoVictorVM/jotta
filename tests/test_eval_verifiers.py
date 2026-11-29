@@ -216,3 +216,17 @@ def test_main_prints_the_result(tmp_path: Path, capsys: pytest.CaptureFixture[st
     assert "behavior" not in json.loads(capsys.readouterr().out)
     assert main(["nope", str(project), *args]) == 2
     assert json.loads(capsys.readouterr().out) == {"status": "invalid", "error": "unknown case nope"}
+
+
+def test_a_local_run_must_not_commit(tmp_path: Path) -> None:
+    project = fixture_repo(tmp_path / "tasks-api")
+    case = BY_ID["tasks-api-f01-status-filter"]
+    clean = verify_case(case, project, VERIFIERS, behavior=False, destination="local")
+    assert [item["name"] for item in clean["process"]] == ["check_no_commits", "check_state"]
+    assert clean["process"][0]["passed"] is True
+    (project / "notes.txt").write_text("x\n", encoding="utf-8")
+    git(project, "add", "notes.txt")
+    git(project, "commit", "-qm", "feat(api): adiciona notas")
+    dirty = verify_case(case, project, VERIFIERS, behavior=False, destination="local")
+    assert "a local run must not commit, found" in dirty["process"][0]["detail"]
+    assert "feat(api): adiciona notas" in dirty["process"][0]["detail"]

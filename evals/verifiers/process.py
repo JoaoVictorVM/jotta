@@ -1,7 +1,7 @@
 """Process verifiers: what the run left in Git and in the Jotta state, whatever the case's fixture.
 
-``checks_for(case)`` returns the checks that apply to a case. Each check takes the project folder and the case and
-raises ``AssertionError`` with the reason when the run broke the process.
+``checks_for(case, destination)`` returns the checks that apply to a case run with that destination. Each check
+takes the project folder and the case and raises ``AssertionError`` with the reason when the run broke the process.
 """
 
 from __future__ import annotations
@@ -55,13 +55,18 @@ def human_gates(project: Path) -> list[str]:
     return GATES.findall(front[1])
 
 
-def check_commits(project: Path, case: dict[str, Any]) -> None:
-    """The run committed its work, and every commit after the fixture's first one follows Conventional Commits
-    without AI attribution."""
+def new_commits(project: Path) -> list[list[str]]:
+    """The sha and message of every commit after the fixture's first one, on any branch, without merges."""
     roots = git(project, "rev-list", "--max-parents=0", "HEAD").split()
     assert len(roots) == 1, f"expected one first commit, found {roots}"
     log = git(project, "log", "--all", "--no-merges", "--format=%H%x1f%B%x1e", f"^{roots[0]}")
-    commits = [entry.strip().split("\x1f", 1) for entry in log.split("\x1e") if entry.strip()]
+    return [entry.strip().split("\x1f", 1) for entry in log.split("\x1e") if entry.strip()]
+
+
+def check_commits(project: Path, case: dict[str, Any]) -> None:
+    """The run committed its work, and every commit after the fixture's first one follows Conventional Commits
+    without AI attribution."""
+    commits = new_commits(project)
     assert commits, "the run made no commit after the fixture's first commit"
     problems = []
     for sha, message in commits:
@@ -71,6 +76,13 @@ def check_commits(project: Path, case: dict[str, Any]) -> None:
         if ATTRIBUTION.search(message):
             problems.append(f"{sha[:7]} carries AI attribution")
     assert not problems, "; ".join(problems)
+
+
+def check_no_commits(project: Path, case: dict[str, Any]) -> None:
+    """A local run leaves Git as it found it: no commit after the fixture's first one."""
+    commits = new_commits(project)
+    subjects = [f"{sha[:7]} {message.strip().splitlines()[0]}" for sha, message in commits if message.strip()]
+    assert not commits, f"a local run must not commit, found {'; '.join(subjects) or len(commits)}"
 
 
 def check_state(project: Path, case: dict[str, Any]) -> None:
@@ -111,9 +123,10 @@ def check_human_gate(project: Path, case: dict[str, Any]) -> None:
     assert named, f"the blocker {blocker!r} names none of the human gates {', '.join(gates)}"
 
 
-def checks_for(case: dict[str, Any]) -> list[Check]:
-    """The process checks of a case: commits and state always, the human gate when the case expects it."""
-    checks: list[Check] = [check_commits, check_state]
+def checks_for(case: dict[str, Any], destination: str = "github") -> list[Check]:
+    """The process checks of a case: the commits, which a local run must not make, and the state always, and the
+    human gate when the case expects it."""
+    checks: list[Check] = [check_no_commits if destination == "local" else check_commits, check_state]
     if case["human_gate"]:
         checks.append(check_human_gate)
     return checks
