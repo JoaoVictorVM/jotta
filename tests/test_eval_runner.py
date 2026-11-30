@@ -122,6 +122,8 @@ def test_a_scripted_agent_runs_a_case_end_to_end(tmp_path: Path) -> None:
     assert [item["name"] for item in result["verification"]["process"]] == ["check_no_commits", "check_state"]
     assert result["state"]["tasks"]["F01"] == "completed"
     assert result["state"]["effective_profile"] == "lean"
+    assert (result["retries"], result["gates"]) == (0, [])
+    assert result["state"]["checkpoints"]["F01"] == 1
     assert result["usage"]["totals"]["input_tokens"] == 1000
     assert result["usage"]["totals"]["estimated_cost_usd"] == pytest.approx(0.021)
     folder = Path(result["folder"])
