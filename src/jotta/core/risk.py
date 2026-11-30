@@ -1,4 +1,4 @@
-"""Keyword-based risk classification for task descriptions."""
+"""Keyword-based risk classification for task descriptions. Each keyword also matches its plural with ``s``."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ HIGH_RISK = re.compile(
     r"(?i)\b(auth|authentication|authorization|autenticacao|autenticação|login|oauth|payment|pagamento|billing|"
     r"security|secret|migration|migracao|migração|schema migration|migracao destrutiva|migração destrutiva|"
     r"personal data|dados pessoais|permissao|permissão|criptografia|production|infraestrutura|public api|"
-    r"breaking change)\b"
+    r"breaking change)s?\b"
 )
 
 
