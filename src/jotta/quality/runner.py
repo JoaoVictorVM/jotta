@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import time
 from datetime import datetime, timezone
 
 from jotta.core.paths import ProjectPaths
@@ -14,26 +15,29 @@ EXIT_INVALID_PROFILE = 2
 ERROR_LINE = re.compile(r"(?i)(error|failed|failure|exception|traceback|assert|expected|fatal|\bE\d{3,}\b)")
 
 
+def omitted(count: int) -> str:
+    return f"... {count} lines omitted; see log_path in the receipt"
+
+
 def compact(text: str, limit: int = 40) -> list[str]:
-    """Keep the lines most likely to explain a failure, announcing what was omitted."""
+    """At most ``limit`` lines: the error lines, or else the last lines, with a marker counting what was left out."""
     lines = [line.rstrip() for line in text.splitlines() if line.strip()]
-    selected: list[str] = []
-    seen: set[str] = set()
+    if limit <= 0:
+        return []
+    errors: list[str] = []
     for line in lines:
-        if ERROR_LINE.search(line) and line not in seen:
-            selected.append(line[:500])
-            seen.add(line)
-            if len(selected) >= limit:
-                break
-    if not selected:
-        selected = [line[:500] for line in lines[-min(limit, len(lines)) :]]
-    if len(lines) > len(selected) and limit > 0:
-        marker = f"... {len(lines) - len(selected)} lines omitted; see log_path in the receipt"
-        if len(selected) >= limit:
-            selected[-1] = marker
-        else:
-            selected.append(marker)
-    return selected
+        if ERROR_LINE.search(line) and line not in errors:
+            errors.append(line)
+    if errors:
+        kept = errors[:limit]
+        if len(lines) > len(kept):
+            kept = errors[: limit - 1]
+            return [*(line[:500] for line in kept), omitted(len(lines) - len(kept))]
+        return [line[:500] for line in kept]
+    if len(lines) <= limit:
+        return [line[:500] for line in lines]
+    tail = lines[len(lines) - (limit - 1) :] if limit > 1 else []
+    return [omitted(len(lines) - len(tail)), *(line[:500] for line in tail)]
 
 
 def execute_profile(
@@ -62,7 +66,9 @@ def execute_profile(
         result = {"status": "skipped", "profile": profile, "reason": "no commands configured", "commands": []}
     else:
         for index, command in enumerate(commands, 1):
+            started = time.monotonic()
             process = subprocess.run(command, cwd=paths.root, shell=True, text=True, capture_output=True, check=False)
+            duration = round(time.monotonic() - started, 2)
             output = (process.stdout or "") + (process.stderr or "")
             log_path = log_dir / f"{index:02d}.log"
             log_path.write_text(output, encoding="utf-8")
@@ -70,6 +76,7 @@ def execute_profile(
                 {
                     "command": command,
                     "exit_code": process.returncode,
+                    "duration_seconds": duration,
                     "summary": compact(output, max_lines),
                     "full_log": paths.relative(log_path),
                 }
@@ -80,6 +87,7 @@ def execute_profile(
         result = {
             "status": "passed" if final_code == 0 else "failed",
             "profile": profile,
+            "duration_seconds": round(sum(item["duration_seconds"] for item in receipts), 2),
             "commands": receipts,
         }
 

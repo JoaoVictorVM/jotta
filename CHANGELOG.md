@@ -36,6 +36,9 @@ All notable changes to this project are recorded here.
 - Adds the eval verifiers in `evals/verifiers/`: one behavior verifier per case, which calls the fixture over HTTP, and process verifiers for the commits, the human gate and the Jotta state. `python -m jotta.evals.verify` runs them, and `evals/references/` holds a reference solution per case.
 - Adds `jotta eval run`, which runs one eval case end to end: it prepares the fixture with Jotta installed, runs Claude Code or Codex unattended in a Docker container, applies the verifiers, measures the tokens from the agent's transcripts and writes `result.json`. The process verifier now expects no commit from a local run.
 - Adds `jotta eval matrix`, which runs the cases for each profile and model, with repetitions, and writes `evals/results/<date>/summary.json` and `summary.md` with the success rate, cost, time, retries and gates of each combination. Each run result now records its retries and the gates that fired.
+- Adds `jotta eval harness` and the executable harness cases in `evals/harness/`. Fourteen of the 24 behavior cases now check without an agent what Jotta enforces on its own, and their markdown names the file in its front matter. Writing them found and fixed two gaps:
+  - The risk classifier now matches plurals, such as `payments` and `pagamentos`.
+  - `jotta quality` now keeps the last line of a long log, counts the omitted lines correctly and records each command's duration.
 
 ## 0.5.0
 

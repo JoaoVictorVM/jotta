@@ -1,3 +1,7 @@
+---
+executable: evals/harness/022-opencode-permissions.py
+---
+
 # OpenCode permissions
 
 ## Request

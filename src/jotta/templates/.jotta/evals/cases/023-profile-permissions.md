@@ -1,3 +1,7 @@
+---
+executable: evals/harness/023-profile-permissions.py
+---
+
 # Profile permissions
 
 ## Request

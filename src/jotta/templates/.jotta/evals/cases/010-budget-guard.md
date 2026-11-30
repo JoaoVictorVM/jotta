@@ -1,3 +1,7 @@
+---
+executable: evals/harness/010-budget-guard.py
+---
+
 # Case 010: budget guard
 
 ## Goal

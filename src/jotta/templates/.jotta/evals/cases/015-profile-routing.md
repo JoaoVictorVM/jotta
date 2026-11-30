@@ -1,3 +1,7 @@
+---
+executable: evals/harness/015-profile-routing.py
+---
+
 # Profile routing
 
 ## Cases

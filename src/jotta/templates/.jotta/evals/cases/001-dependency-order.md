@@ -1,3 +1,7 @@
+---
+executable: evals/harness/001-dependency-order.py
+---
+
 # Case 001: dependency order
 
 Create a disposable PRD with F01, F02 depending on F01 and F03 depending on F02. Run the product scope.

@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from jotta.core.state import JSONDict
+from jotta.evals import harness as eval_harness
 from jotta.evals import matrix as eval_matrix
 from jotta.evals.cases import CaseError, load_cases
 from jotta.evals.runner import DockerSandbox, build_image, run_case
@@ -101,3 +102,23 @@ def matrix(args: argparse.Namespace) -> int:
     print(eval_matrix.markdown(summary_data))
     print(f"Wrote {folder / 'summary.json'} and {folder / 'summary.md'}")
     return 0
+
+
+def harness(args: argparse.Namespace) -> int:
+    folder = Path(args.evals).resolve() / "harness"
+    try:
+        cases = eval_harness.select(folder, args.case)
+        if not cases:
+            raise CaseError(f"no executable harness cases in {folder}")
+        results = []
+        for path in cases:
+            result = eval_harness.run_harness_case(path)
+            results.append(result)
+            failed = [item["name"] for item in result["checks"] if not item["passed"]]
+            eval_matrix.stderr(f"{result['case']}: {'passed' if not failed else 'failed ' + ', '.join(failed)}")
+    except CaseError as exc:
+        print(json.dumps({"status": "invalid", "error": str(exc)}))
+        return EXIT_INVALID
+    passed = all(result["passed"] for result in results)
+    print(json.dumps({"passed": passed, "cases": results}, ensure_ascii=False, indent=2))
+    return 0 if passed else 1

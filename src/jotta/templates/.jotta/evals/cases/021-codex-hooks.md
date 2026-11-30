@@ -1,3 +1,7 @@
+---
+executable: evals/harness/021-codex-hooks.py
+---
+
 # Codex hooks
 
 ## Request

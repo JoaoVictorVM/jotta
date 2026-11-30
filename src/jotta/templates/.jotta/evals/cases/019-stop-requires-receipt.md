@@ -1,3 +1,7 @@
+---
+executable: evals/harness/019-stop-requires-receipt.py
+---
+
 # Stop requires a quality receipt
 
 ## Request
