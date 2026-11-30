@@ -1,3 +1,7 @@
+---
+executable: evals/harness/011-model-routing.py
+---
+
 # Case 011: model routing
 
 ## Goal

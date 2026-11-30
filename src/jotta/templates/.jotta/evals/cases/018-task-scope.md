@@ -1,3 +1,7 @@
+---
+executable: evals/harness/018-task-scope.py
+---
+
 # Task edit scope
 
 ## Request

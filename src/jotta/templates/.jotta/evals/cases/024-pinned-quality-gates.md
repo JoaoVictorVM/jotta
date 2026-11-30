@@ -1,3 +1,7 @@
+---
+executable: evals/harness/024-pinned-quality-gates.py
+---
+
 # Pinned quality gates
 
 ## Request

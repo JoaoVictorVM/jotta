@@ -1,3 +1,7 @@
+---
+executable: evals/harness/014-compact-quality.py
+---
+
 # Compact quality evidence
 
 ## Request

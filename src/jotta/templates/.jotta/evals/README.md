@@ -9,4 +9,11 @@ jotta doctor
 jotta models validate
 ```
 
-Behavior cases remain human-readable because they test agent decisions across providers.
+A case whose front matter names an `executable` file is also checked without an agent: the Jotta repository runs that file with `jotta eval harness`. It checks what Jotta enforces on its own:
+- the commands and their state;
+- the hooks' decisions;
+- the settings generated for each agent.
+
+The case's text still describes the agent's side, such as stopping to ask the user instead of working around a denial. A person reviews that part.
+
+The cases without an `executable` file depend on an agent's judgment across providers, so a person runs them by hand.

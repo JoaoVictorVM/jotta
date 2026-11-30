@@ -1,3 +1,7 @@
+---
+executable: evals/harness/020-claude-subagents.py
+---
+
 # Claude Code subagents
 
 ## Request

@@ -1,3 +1,7 @@
+---
+executable: evals/harness/013-worktree-lifecycle.py
+---
+
 # Orca worktree lifecycle
 
 ## Request
