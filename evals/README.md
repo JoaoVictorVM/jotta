@@ -9,6 +9,7 @@ These evals measure how an agent performs real tasks with Jotta installed: wheth
 | `verifiers/` | The checks that judge a finished task: one behavior verifier per case and the shared process verifier. |
 | `references/` | A reference solution per case, as a patch on the fixture. |
 | `docker/` | The image `jotta eval run` runs the agent in. |
+| `results/` | The versioned summaries of `jotta eval matrix`, one folder per date. |
 
 ## The tasks-api fixture
 
@@ -55,6 +56,37 @@ Only the variables that are set pass, by name, so their values never appear in a
 - whether it passed and every check result;
 - the Jotta state at the end, with the run status, the effective profile, the risk, the blocker and each task's status;
 - the tokens and the estimated cost per model.
+
+## Comparing profiles and models
+
+`jotta eval matrix` runs every case for each model and profile, `--repeat` times each, and writes a dated summary:
+
+```bash
+jotta eval matrix --model claude-sonnet-5-5 --model claude-opus-5-5 --repeat 3 --pricing prices.json
+```
+
+- `--profile` is repeatable and defaults to `lean` and `strict`.
+- `--case` limits the run to some cases.
+- The other options are those of `jotta eval run`.
+
+The runs happen one after the other, so a full matrix takes a while and costs what all of its runs cost. A run that cannot start, such as a patch that no longer applies, becomes a failed row with the reason, and the matrix goes on.
+
+The command writes two files to `results/<date>/`, or to `results/<date>-2/` when that date already has a summary:
+- `summary.json` holds:
+  - one entry per agent, model and profile, with the success rate, the total and mean cost, the mean time and tokens, the retries, the timeouts and the gates that fired;
+  - the result of each case per combination;
+  - one compact row per run.
+- `summary.md` holds the same summary as tables.
+
+Both files are meant to be committed. They keep no local path; the run folders with the workspaces and transcripts stay under `--output`.
+
+| Field | How it is measured |
+|---|---|
+| Success | The case passed every behavior and process check |
+| Cost | The tokens of the agent's transcripts at the `--pricing` prices; `(partial)` when a model had no price |
+| Time | The agent's wall time in the container |
+| Retries | The checkpoints recorded for the case's task beyond the first |
+| Gates | `risk-elevation` when the risk raised the profile, `human-gate:<name>` when the run stopped on a listed gate, `budget` when the budget guard blocked it and `timeout` when the agent was stopped |
 
 ## Running a task by hand
 
