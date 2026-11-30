@@ -244,6 +244,24 @@ def _add_eval_command(subparsers: SubParsers) -> None:
     run_parser.add_argument("--pricing", help="a pricing.json with the model prices used to estimate the cost")
     run_parser.add_argument("--image", help="use this Docker image instead of building evals/docker/Dockerfile")
     run_parser.set_defaults(handler=lambda args, _paths: evals.run(args), needs_project=False)
+    matrix = sub.add_parser("matrix", help="Run the cases for each profile and model and write evals/results/<date>/.")
+    matrix.add_argument("--model", action="append", required=True, help="a model to compare; repeatable")
+    matrix.add_argument(
+        "--profile",
+        action="append",
+        choices=PROFILES,
+        help="a profile to compare; repeatable (default: lean and strict)",
+    )
+    matrix.add_argument("--case", action="append", help="run only this case; repeatable (default: every case)")
+    matrix.add_argument("--repeat", type=int, default=1, help="runs per case and combination (default: 1)")
+    matrix.add_argument("--agent", choices=["claude", "codex"], default="claude")
+    matrix.add_argument("--evals", default="evals", help="the evals folder of a Jotta checkout (default: ./evals)")
+    matrix.add_argument("--output", help="folder for the run folders (default: ~/.jotta/eval-runs)")
+    matrix.add_argument("--results", help="folder for the dated summaries (default: <evals>/results)")
+    matrix.add_argument("--timeout", type=float, default=1800.0, help="seconds before each agent run is stopped")
+    matrix.add_argument("--pricing", help="a pricing.json with the model prices used to estimate the cost")
+    matrix.add_argument("--image", help="use this Docker image instead of building evals/docker/Dockerfile")
+    matrix.set_defaults(handler=lambda args, _paths: evals.matrix(args), needs_project=False)
 
 
 def _add_adapter_command(subparsers: SubParsers) -> None:

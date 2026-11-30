@@ -35,6 +35,7 @@ All notable changes to this project are recorded here.
 - Adds `evals/`: the `tasks-api` fixture app with a PRD of five features, and seven eval cases in `evals/cases/` covering features, a bug, a refactor and a high-risk authentication task.
 - Adds the eval verifiers in `evals/verifiers/`: one behavior verifier per case, which calls the fixture over HTTP, and process verifiers for the commits, the human gate and the Jotta state. `python -m jotta.evals.verify` runs them, and `evals/references/` holds a reference solution per case.
 - Adds `jotta eval run`, which runs one eval case end to end: it prepares the fixture with Jotta installed, runs Claude Code or Codex unattended in a Docker container, applies the verifiers, measures the tokens from the agent's transcripts and writes `result.json`. The process verifier now expects no commit from a local run.
+- Adds `jotta eval matrix`, which runs the cases for each profile and model, with repetitions, and writes `evals/results/<date>/summary.json` and `summary.md` with the success rate, cost, time, retries and gates of each combination. Each run result now records its retries and the gates that fired.
 
 ## 0.5.0
 

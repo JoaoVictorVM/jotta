@@ -188,7 +188,33 @@ def state_snapshot(workspace: Path) -> JSONDict:
         "risk": risk.get("level") if risk else None,
         "blocker": run.get("blocker"),
         "tasks": {task.get("id"): task.get("status") for task in tasks},
+        "checkpoints": {task.get("id"): len(task.get("evidence") or []) for task in tasks},
     }
+
+
+def human_gates(workspace: Path) -> list[str]:
+    """The gate names listed in the front matter of the project's ``.jotta/policy/human-gates.md``."""
+    path = ProjectPaths(workspace).policy / "human-gates.md"
+    if not path.is_file():
+        return []
+    parts = path.read_text(encoding="utf-8").split("---")
+    return re.findall(r"(?m)^\s*-\s*([a-z0-9-]+)\s*$", parts[1]) if len(parts) >= 3 else []
+
+
+def gates_fired(state: JSONDict, gates: list[str], timed_out: bool) -> list[str]:
+    """The gates the run hit: a profile raised by the risk, a human gate, the budget or the timeout."""
+    fired = []
+    requested, effective = state.get("requested_profile"), state.get("effective_profile")
+    if requested and effective and requested != effective:
+        fired.append("risk-elevation")
+    blocker = state.get("blocker")
+    if state.get("run_status") == "blocked" and isinstance(blocker, dict):
+        fired.append("budget")
+    elif state.get("run_status") == "blocked" and isinstance(blocker, str):
+        fired += [f"human-gate:{name}" for name in gates if name in blocker]
+    if timed_out:
+        fired.append("timeout")
+    return fired
 
 
 def tally(results: list[JSONDict]) -> JSONDict:
@@ -227,6 +253,8 @@ def run_case(
         command_for(agent, model, prompt), workspace, home, AGENT_ENV[agent], folder / "agent.log", timeout
     )
     verification = verify_case(case, workspace, evals / "verifiers", destination=DESTINATION)
+    state = state_snapshot(workspace)
+    checkpoints = state["checkpoints"].get(case["task"], 0)
     result: JSONDict = {
         "schema_version": 1,
         "run_id": run_id,
@@ -242,8 +270,10 @@ def run_case(
         "timed_out": execution.timed_out,
         "passed": verification["passed"],
         "checks": {kind: tally(verification.get(kind, [])) for kind in ("behavior", "process")},
+        "retries": max(0, checkpoints - 1),
+        "gates": gates_fired(state, human_gates(workspace), execution.timed_out),
         "verification": verification,
-        "state": state_snapshot(workspace),
+        "state": state,
         "usage": collect_usage(home, workspace),
         "folder": str(folder),
     }
