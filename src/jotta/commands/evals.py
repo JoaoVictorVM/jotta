@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from jotta.core.state import JSONDict
+from jotta.evals import matrix as eval_matrix
 from jotta.evals.cases import CaseError, load_cases
 from jotta.evals.runner import DockerSandbox, build_image, run_case
 
@@ -58,3 +59,45 @@ def run(args: argparse.Namespace) -> int:
         return EXIT_INVALID
     print(json.dumps(summary(result), ensure_ascii=False, indent=2))
     return 0 if result["passed"] else 1
+
+
+def matrix(args: argparse.Namespace) -> int:
+    evals = Path(args.evals).resolve()
+    try:
+        if args.pricing and not Path(args.pricing).is_file():
+            raise CaseError(f"no pricing file {args.pricing}")
+        if args.repeat < 1:
+            raise CaseError("--repeat must be at least 1")
+        if shutil.which("docker") is None:
+            raise CaseError("docker is not installed or not on PATH")
+        cases = load_cases(evals / "cases")
+        known = {case["id"]: case for case in cases}
+        unknown = [name for name in args.case or [] if name not in known]
+        if unknown:
+            raise CaseError(f"unknown cases {', '.join(unknown)}")
+        selected = [known[name] for name in args.case] if args.case else cases
+        image = args.image or build_image(evals.parent, evals)
+        rows = eval_matrix.run_matrix(
+            selected,
+            cases,
+            evals,
+            Path(args.output).resolve() if args.output else default_output(),
+            DockerSandbox(image),
+            agent=args.agent,
+            models=list(dict.fromkeys(args.model)),
+            profiles=list(dict.fromkeys(args.profile or ["lean", "strict"])),
+            repeat=args.repeat,
+            timeout=args.timeout,
+            pricing=Path(args.pricing).resolve() if args.pricing else None,
+            progress=eval_matrix.stderr,
+        )
+        summary_data = eval_matrix.summarize(rows, repeat=args.repeat)
+        folder = eval_matrix.write_results(
+            summary_data, Path(args.results).resolve() if args.results else evals / "results"
+        )
+    except CaseError as exc:
+        print(json.dumps({"status": "invalid", "error": str(exc)}))
+        return EXIT_INVALID
+    print(eval_matrix.markdown(summary_data))
+    print(f"Wrote {folder / 'summary.json'} and {folder / 'summary.md'}")
+    return 0

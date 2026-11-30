@@ -1,0 +1,257 @@
+"""Run every case for each profile and model, and summarize the results for ``evals/results/``.
+
+A matrix run calls ``run_case`` once per case, model, profile and repetition. Then it writes two files to
+``evals/results/<date>/``, which are meant to be versioned:
+
+- ``summary.json`` holds, for each combination, the success rate, the cost, the time, the retries and the gates
+  that fired, the result of each case, and one compact row per run;
+- ``summary.md`` holds the same summary as Markdown tables.
+
+The files keep no local path, so they can be published. The run folders with the workspaces and transcripts stay
+where ``jotta eval run`` writes them.
+"""
+
+from __future__ import annotations
+
+import sys
+from collections import Counter
+from collections.abc import Callable, Iterable
+from datetime import datetime, timezone
+from pathlib import Path
+
+from jotta import __version__
+from jotta.core.state import JSONDict, write_json_atomic
+from jotta.evals.cases import CaseError
+from jotta.evals.runner import Sandbox, run_case
+
+RunCase = Callable[..., JSONDict]
+
+
+def run_matrix(
+    selected: list[JSONDict],
+    cases: list[JSONDict],
+    evals: Path,
+    output: Path,
+    sandbox: Sandbox,
+    *,
+    agent: str,
+    models: list[str],
+    profiles: list[str],
+    repeat: int,
+    timeout: float,
+    pricing: Path | None = None,
+    run: RunCase = run_case,
+    progress: Callable[[str], None] | None = None,
+) -> list[JSONDict]:
+    """One compact row per run, in the order the runs happened. A run that cannot start becomes a failed row."""
+    plan = [
+        (case, model, profile, repetition)
+        for model in models
+        for profile in profiles
+        for case in selected
+        for repetition in range(1, repeat + 1)
+    ]
+    rows = []
+    for index, (case, model, profile, repetition) in enumerate(plan, start=1):
+        try:
+            result = run(
+                case,
+                cases,
+                evals,
+                output,
+                sandbox,
+                agent=agent,
+                model=model,
+                profile=profile,
+                timeout=timeout,
+                pricing=pricing,
+            )
+            row = run_row(result, repetition)
+        except CaseError as exc:
+            row = error_row(case, agent, model, profile, repetition, without_paths(str(exc), evals, output))
+        rows.append(row)
+        if progress is not None:
+            outcome = "error" if row["error"] else "passed" if row["passed"] else "failed"
+            progress(
+                f"[{index}/{len(plan)}] {case['id']} {model} {profile} #{repetition}: "
+                f"{outcome} ({row['duration_seconds']:.0f} s)"
+            )
+    return rows
+
+
+def run_row(result: JSONDict, repetition: int) -> JSONDict:
+    usage = result["usage"]
+    return {
+        "case": result["case"],
+        "agent": result["agent"],
+        "model": result["model"],
+        "profile": result["profile"],
+        "repetition": repetition,
+        "passed": bool(result["passed"]),
+        "checks": result["checks"],
+        "duration_seconds": result["duration_seconds"],
+        "timed_out": result["timed_out"],
+        "estimated_cost_usd": usage["totals"]["estimated_cost_usd"],
+        "unpriced_messages": usage["totals"]["unpriced_messages"],
+        "input_tokens": usage["totals"]["input_tokens"],
+        "output_tokens": usage["totals"]["output_tokens"],
+        "cache_read_tokens": usage["totals"]["cache_read_tokens"],
+        "cache_creation_tokens": usage["totals"]["cache_creation_tokens"],
+        "retries": result["retries"],
+        "gates": result["gates"],
+        "effective_profile": result["state"]["effective_profile"],
+        "run_id": result["run_id"],
+        "error": None,
+    }
+
+
+def error_row(case: JSONDict, agent: str, model: str, profile: str, repetition: int, error: str) -> JSONDict:
+    return {
+        "case": case["id"],
+        "agent": agent,
+        "model": model,
+        "profile": profile,
+        "repetition": repetition,
+        "passed": False,
+        "checks": {},
+        "duration_seconds": 0.0,
+        "timed_out": False,
+        "estimated_cost_usd": 0.0,
+        "unpriced_messages": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_creation_tokens": 0,
+        "retries": 0,
+        "gates": [],
+        "effective_profile": None,
+        "run_id": None,
+        "error": error,
+    }
+
+
+def without_paths(message: str, evals: Path, output: Path) -> str:
+    """The message with the local folders replaced by placeholders, since the summary is published."""
+    for folder, name in ((output, "<runs>"), (evals.parent, "<repo>"), (Path.home(), "~")):
+        for spelling in {str(folder), folder.as_posix()}:
+            message = message.replace(spelling, name)
+    return message
+
+
+def mean(values: Iterable[float]) -> float:
+    items = list(values)
+    return sum(items) / len(items) if items else 0.0
+
+
+def combination(rows: list[JSONDict]) -> JSONDict:
+    """The aggregate of the runs of one agent, model and profile."""
+    gates = Counter(gate for row in rows for gate in row["gates"])
+    passed = sum(1 for row in rows if row["passed"])
+    return {
+        "agent": rows[0]["agent"],
+        "model": rows[0]["model"],
+        "profile": rows[0]["profile"],
+        "runs": len(rows),
+        "passed": passed,
+        "errors": sum(1 for row in rows if row["error"]),
+        "success_rate": round(passed / len(rows), 4),
+        "total_cost_usd": round(sum(row["estimated_cost_usd"] for row in rows), 6),
+        "mean_cost_usd": round(mean(row["estimated_cost_usd"] for row in rows), 6),
+        "cost_complete": all(row["unpriced_messages"] == 0 for row in rows),
+        "mean_duration_seconds": round(mean(row["duration_seconds"] for row in rows), 1),
+        "mean_tokens": round(
+            mean(row["input_tokens"] + row["output_tokens"] + row["cache_read_tokens"] for row in rows)
+        ),
+        "retries": sum(row["retries"] for row in rows),
+        "mean_retries": round(mean(row["retries"] for row in rows), 2),
+        "timeouts": sum(1 for row in rows if row["timed_out"]),
+        "gates": dict(sorted(gates.items())),
+    }
+
+
+def key(row: JSONDict) -> tuple[str, str, str]:
+    return row["agent"], row["model"], row["profile"]
+
+
+def summarize(rows: list[JSONDict], *, repeat: int, created_at: str | None = None) -> JSONDict:
+    """The matrix summary: one entry per combination, the result of each case and the runs."""
+    if not rows:
+        raise CaseError("the matrix ran nothing")
+    groups: dict[tuple[str, str, str], list[JSONDict]] = {}
+    for row in rows:
+        groups.setdefault(key(row), []).append(row)
+    case_ids = list(dict.fromkeys(row["case"] for row in rows))
+    by_case = []
+    for case_id in case_ids:
+        results = {}
+        for group, items in groups.items():
+            mine = [row for row in items if row["case"] == case_id]
+            results["/".join(group)] = {"passed": sum(1 for row in mine if row["passed"]), "runs": len(mine)}
+        by_case.append({"case": case_id, "results": results})
+    return {
+        "schema_version": 1,
+        "created_at": created_at or datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "jotta_version": __version__,
+        "repeat": repeat,
+        "agents": sorted({row["agent"] for row in rows}),
+        "models": list(dict.fromkeys(row["model"] for row in rows)),
+        "profiles": list(dict.fromkeys(row["profile"] for row in rows)),
+        "cases": case_ids,
+        "combinations": [combination(items) for items in groups.values()],
+        "by_case": by_case,
+        "runs": rows,
+    }
+
+
+def money(value: float, complete: bool) -> str:
+    return f"${value:.4f}" + ("" if complete else " (partial)")
+
+
+def markdown(summary: JSONDict) -> str:
+    """The summary as Markdown: one table per combination and one per case."""
+    lines = [
+        f"# Eval results, {summary['created_at'][:10]}",
+        "",
+        f"Jotta {summary['jotta_version']}, {len(summary['cases'])} cases, {summary['repeat']} run(s) per case "
+        "and combination. Costs are estimates from the agents' transcripts and the given prices.",
+        "",
+        "| Agent | Model | Profile | Passed | Success | Mean cost | Mean time | Mean tokens | Retries | Gates |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for item in summary["combinations"]:
+        gates = ", ".join(f"{name} ({count})" for name, count in item["gates"].items()) or "none"
+        lines.append(
+            f"| {item['agent']} | {item['model']} | {item['profile']} | {item['passed']}/{item['runs']} | "
+            f"{item['success_rate']:.0%} | {money(item['mean_cost_usd'], item['cost_complete'])} | "
+            f"{item['mean_duration_seconds']:.0f} s | {item['mean_tokens']} | {item['retries']} | {gates} |"
+        )
+    groups = [f"{item['model']} {item['profile']}" for item in summary["combinations"]]
+    lines += ["", "## By case", "", "| Case | " + " | ".join(groups) + " |", "|---" * (len(groups) + 1) + "|"]
+    for entry in summary["by_case"]:
+        cells = [f"{value['passed']}/{value['runs']}" for value in entry["results"].values()]
+        lines.append(f"| {entry['case']} | " + " | ".join(cells) + " |")
+    errors = [row for row in summary["runs"] if row["error"]]
+    if errors:
+        lines += ["", "## Runs that did not start", ""]
+        lines += [
+            f"- {row['case']} {row['model']} {row['profile']} #{row['repetition']}: {row['error']}" for row in errors
+        ]
+    return "\n".join(lines) + "\n"
+
+
+def write_results(summary: JSONDict, results: Path) -> Path:
+    """Write ``summary.json`` and ``summary.md`` to a new ``<date>`` folder under ``results`` and return it."""
+    date = str(summary["created_at"])[:10]
+    folder = results / date
+    suffix = 2
+    while (folder / "summary.json").exists():
+        folder = results / f"{date}-{suffix}"
+        suffix += 1
+    folder.mkdir(parents=True, exist_ok=True)
+    write_json_atomic(folder / "summary.json", summary)
+    (folder / "summary.md").write_text(markdown(summary), encoding="utf-8", newline="\n")
+    return folder
+
+
+def stderr(message: str) -> None:
+    print(message, file=sys.stderr, flush=True)
