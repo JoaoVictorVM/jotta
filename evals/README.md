@@ -10,6 +10,7 @@ These evals measure how an agent performs real tasks with Jotta installed: wheth
 | `references/` | A reference solution per case, as a patch on the fixture. |
 | `docker/` | The image `jotta eval run` runs the agent in. |
 | `results/` | The versioned summaries of `jotta eval matrix`, one folder per date. |
+| `harness/` | The executable versions of the harness behavior cases, which run without an agent. |
 
 ## The tasks-api fixture
 
@@ -26,6 +27,24 @@ These evals measure how an agent performs real tasks with Jotta installed: wheth
 | `tasks-api-refactor-task-validation` | Refactor | Change | Normal |
 
 The fixture ships with the bug of the pagination case, and the code that the refactor case removes is duplicated on purpose. Do not fix either one in the fixture.
+
+## Harness cases
+
+The behavior cases in `src/jotta/templates/.jotta/evals/cases/` describe what the harness must do. Fourteen of them depend only on what Jotta enforces on its own:
+- the commands and the state they write;
+- the hooks' decisions;
+- the settings generated for each agent.
+
+Those cases also have an executable version in `harness/`, named after the case, and the markdown names it under `executable` in its front matter. Run them with:
+
+```bash
+jotta eval harness            # every case
+jotta eval harness --case 018 # one case
+```
+
+Each `check_` function receives an empty folder, creates a disposable Git project there with Jotta installed and calls `jotta` as separate processes, the way an agent or a hook does. `harness_project.py` holds the shared setup. For case 013, a scripted Orca command line stands in for Orca. The suite runs every case in `tests/test_eval_harness.py`, so CI checks them on every change.
+
+The executable version covers the harness's side of the case. The agent's side stays in the markdown for a person to review, for example when the agent asks the user instead of working around a denial. Ten cases depend entirely on an agent's judgment or on GitHub, so they stay as scripts a person follows: 003 to 009, 012, 016 and 017.
 
 ## Running a case
 
