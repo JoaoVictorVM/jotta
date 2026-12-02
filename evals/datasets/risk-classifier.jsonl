@@ -1,0 +1,136 @@
+{"id": "en-h01", "lang": "en", "label": "high", "topic": "authentication", "text": "Add OAuth sign-in with GitHub"}
+{"id": "en-h02", "lang": "en", "label": "high", "topic": "authentication", "text": "Replace session cookies with JWT access tokens"}
+{"id": "en-h03", "lang": "en", "label": "high", "topic": "authentication", "text": "Add two-factor authentication with TOTP codes"}
+{"id": "en-h04", "lang": "en", "label": "high", "topic": "authentication", "text": "Fix the password reset flow so reset links expire after one hour"}
+{"id": "en-h05", "lang": "en", "label": "high", "topic": "authentication", "text": "Lock accounts after five failed login attempts"}
+{"id": "en-h06", "lang": "en", "label": "high", "topic": "authentication", "text": "Hash user passwords with bcrypt instead of SHA-1"}
+{"id": "en-h07", "lang": "en", "label": "high", "topic": "authentication", "text": "Let users sign in with a magic link sent by email"}
+{"id": "en-h08", "lang": "en", "label": "high", "topic": "authorization", "text": "Restrict the admin dashboard to users with the admin role"}
+{"id": "en-h09", "lang": "en", "label": "high", "topic": "authorization", "text": "Add role-based access control to the projects API"}
+{"id": "en-h10", "lang": "en", "label": "high", "topic": "authorization", "text": "Let workspace owners change member permissions"}
+{"id": "en-h11", "lang": "en", "label": "high", "topic": "authorization", "text": "Check that users can only read their own invoices"}
+{"id": "en-h12", "lang": "en", "label": "high", "topic": "payments", "text": "Integrate Stripe checkout for the Pro plan"}
+{"id": "en-h13", "lang": "en", "label": "high", "topic": "payments", "text": "Handle failed card charges and retry the subscription renewal"}
+{"id": "en-h14", "lang": "en", "label": "high", "topic": "payments", "text": "Issue refunds from the admin panel"}
+{"id": "en-h15", "lang": "en", "label": "high", "topic": "payments", "text": "Verify the signature of incoming Stripe webhooks"}
+{"id": "en-h16", "lang": "en", "label": "high", "topic": "payments", "text": "Prorate billing when a customer upgrades mid-cycle"}
+{"id": "en-h17", "lang": "en", "label": "high", "topic": "secrets", "text": "Rotate the database credentials and move them to the secret manager"}
+{"id": "en-h18", "lang": "en", "label": "high", "topic": "secrets", "text": "Stop logging API keys in the request logger"}
+{"id": "en-h19", "lang": "en", "label": "high", "topic": "secrets", "text": "Store the third-party API token encrypted at rest"}
+{"id": "en-h20", "lang": "en", "label": "high", "topic": "encryption", "text": "Encrypt uploaded documents with AES-256"}
+{"id": "en-h21", "lang": "en", "label": "high", "topic": "personal-data", "text": "Add an endpoint that exports all personal data of a user for GDPR requests"}
+{"id": "en-h22", "lang": "en", "label": "high", "topic": "personal-data", "text": "Delete a user's account and all their data on request"}
+{"id": "en-h23", "lang": "en", "label": "high", "topic": "personal-data", "text": "Store customers' tax IDs and home addresses"}
+{"id": "en-h24", "lang": "en", "label": "high", "topic": "migration", "text": "Drop the legacy orders table and move its rows to orders_v2"}
+{"id": "en-h25", "lang": "en", "label": "high", "topic": "migration", "text": "Rename the email column in the users table"}
+{"id": "en-h26", "lang": "en", "label": "high", "topic": "migration", "text": "Add a database migration that backfills the tenant_id column"}
+{"id": "en-h27", "lang": "en", "label": "high", "topic": "infrastructure", "text": "Change the production Kubernetes ingress to terminate TLS at the load balancer"}
+{"id": "en-h28", "lang": "en", "label": "high", "topic": "infrastructure", "text": "Move the deploy pipeline from Heroku to AWS ECS"}
+{"id": "en-h29", "lang": "en", "label": "high", "topic": "infrastructure", "text": "Update the Terraform config of the main database cluster"}
+{"id": "en-h30", "lang": "en", "label": "high", "topic": "security", "text": "Fix the SQL injection in the search endpoint"}
+{"id": "en-h31", "lang": "en", "label": "high", "topic": "security", "text": "Sanitize user HTML to prevent stored XSS in comments"}
+{"id": "en-h32", "lang": "en", "label": "high", "topic": "security", "text": "Add CSRF protection to the settings forms"}
+{"id": "en-h33", "lang": "en", "label": "high", "topic": "security", "text": "Allow only our own domains in the CORS configuration"}
+{"id": "en-h34", "lang": "en", "label": "high", "topic": "public-api", "text": "Remove the v1 endpoints from the public API"}
+{"id": "en-h35", "lang": "en", "label": "high", "topic": "public-api", "text": "Change the response format of GET /tasks, which partner integrations consume"}
+{"id": "en-n01", "lang": "en", "label": "normal", "topic": "ui", "text": "Add a dark mode toggle to the settings page"}
+{"id": "en-n02", "lang": "en", "label": "normal", "topic": "bug", "text": "Fix the pagination offset in the task list"}
+{"id": "en-n03", "lang": "en", "label": "normal", "topic": "ui", "text": "Show a loading spinner while the dashboard loads"}
+{"id": "en-n04", "lang": "en", "label": "normal", "topic": "refactor", "text": "Refactor the task validation into one function"}
+{"id": "en-n05", "lang": "en", "label": "normal", "topic": "feature", "text": "Add a due date field to tasks"}
+{"id": "en-n06", "lang": "en", "label": "normal", "topic": "ui", "text": "Sort tags alphabetically in the sidebar"}
+{"id": "en-n07", "lang": "en", "label": "normal", "topic": "docs", "text": "Update the README with the new setup steps"}
+{"id": "en-n08", "lang": "en", "label": "normal", "topic": "ui", "text": "Fix the typo in the login page heading"}
+{"id": "en-n09", "lang": "en", "label": "normal", "topic": "ui", "text": "Change the color of the login button to blue"}
+{"id": "en-n10", "lang": "en", "label": "normal", "topic": "tests", "text": "Add unit tests for the date formatting helper"}
+{"id": "en-n11", "lang": "en", "label": "normal", "topic": "tooling", "text": "Upgrade the eslint config to the flat format"}
+{"id": "en-n12", "lang": "en", "label": "normal", "topic": "ui", "text": "Translate the onboarding screens to Spanish"}
+{"id": "en-n13", "lang": "en", "label": "normal", "topic": "feature", "text": "Add a CSV export of the task list"}
+{"id": "en-n14", "lang": "en", "label": "normal", "topic": "ui", "text": "Show the author's avatar next to each comment"}
+{"id": "en-n15", "lang": "en", "label": "normal", "topic": "feature", "text": "Make the stats endpoint count completed tasks per week"}
+{"id": "en-n16", "lang": "en", "label": "normal", "topic": "refactor", "text": "Rename the internal helper parseDate to parse_date"}
+{"id": "en-n17", "lang": "en", "label": "normal", "topic": "docs", "text": "Document the payment flow in the architecture guide"}
+{"id": "en-n18", "lang": "en", "label": "normal", "topic": "ui", "text": "Add a footer with a link to the privacy policy page"}
+{"id": "en-n19", "lang": "en", "label": "normal", "topic": "performance", "text": "Speed up the task search by caching results in memory"}
+{"id": "en-n20", "lang": "en", "label": "normal", "topic": "feature", "text": "Add keyboard shortcuts to the editor"}
+{"id": "en-n21", "lang": "en", "label": "normal", "topic": "tests", "text": "Fix the flaky test in test_tags.py"}
+{"id": "en-n22", "lang": "en", "label": "normal", "topic": "feature", "text": "Add an optional status filter to GET /tasks"}
+{"id": "en-n23", "lang": "en", "label": "normal", "topic": "tooling", "text": "Replace moment.js with date-fns"}
+{"id": "en-n24", "lang": "en", "label": "normal", "topic": "ui", "text": "Improve the error message when a task title is empty"}
+{"id": "en-n25", "lang": "en", "label": "normal", "topic": "ui", "text": "Add a 404 page"}
+{"id": "en-n26", "lang": "en", "label": "normal", "topic": "docs", "text": "Write a changelog entry for version 1.4"}
+{"id": "en-n27", "lang": "en", "label": "normal", "topic": "refactor", "text": "Move the shared button styles into a component"}
+{"id": "en-n28", "lang": "en", "label": "normal", "topic": "ui", "text": "Add a tooltip that explains the billing cycle on the pricing page"}
+{"id": "en-n29", "lang": "en", "label": "normal", "topic": "observability", "text": "Log the duration of each background job"}
+{"id": "en-n30", "lang": "en", "label": "normal", "topic": "bug", "text": "Fix the off-by-one error in the calendar week view"}
+{"id": "en-n31", "lang": "en", "label": "normal", "topic": "ui", "text": "Add an empty state illustration to the inbox"}
+{"id": "en-n32", "lang": "en", "label": "normal", "topic": "tooling", "text": "Bump pytest to version 8"}
+{"id": "en-n33", "lang": "en", "label": "normal", "topic": "ui", "text": "Add a confirmation dialog before archiving a project"}
+{"id": "pt-h01", "lang": "pt", "label": "high", "topic": "authentication", "text": "Implementar login com Google via OAuth"}
+{"id": "pt-h02", "lang": "pt", "label": "high", "topic": "authentication", "text": "Trocar a autenticação por sessão por tokens JWT"}
+{"id": "pt-h03", "lang": "pt", "label": "high", "topic": "authentication", "text": "Adicionar autenticacao em dois fatores"}
+{"id": "pt-h04", "lang": "pt", "label": "high", "topic": "authentication", "text": "Corrigir o fluxo de recuperação de senha"}
+{"id": "pt-h05", "lang": "pt", "label": "high", "topic": "authentication", "text": "Guardar as senhas com bcrypt em vez de MD5"}
+{"id": "pt-h06", "lang": "pt", "label": "high", "topic": "authentication", "text": "Bloquear a conta após cinco tentativas de login sem sucesso"}
+{"id": "pt-h07", "lang": "pt", "label": "high", "topic": "authorization", "text": "Restringir o painel administrativo a usuários com perfil de administrador"}
+{"id": "pt-h08", "lang": "pt", "label": "high", "topic": "authorization", "text": "Permitir que o dono do workspace altere as permissões dos membros"}
+{"id": "pt-h09", "lang": "pt", "label": "high", "topic": "authorization", "text": "Garantir que cada usuário só veja os próprios pedidos"}
+{"id": "pt-h10", "lang": "pt", "label": "high", "topic": "authorization", "text": "Implementar controle de acesso por papéis na API de projetos"}
+{"id": "pt-h11", "lang": "pt", "label": "high", "topic": "authorization", "text": "Adicionar autorização por escopo nos tokens da API"}
+{"id": "pt-h12", "lang": "pt", "label": "high", "topic": "payments", "text": "Integrar o checkout do Mercado Pago no plano Pro"}
+{"id": "pt-h13", "lang": "pt", "label": "high", "topic": "payments", "text": "Processar pagamentos com Pix"}
+{"id": "pt-h14", "lang": "pt", "label": "high", "topic": "payments", "text": "Gerar a cobrança recorrente da assinatura mensal"}
+{"id": "pt-h15", "lang": "pt", "label": "high", "topic": "payments", "text": "Emitir estornos pelo painel de suporte"}
+{"id": "pt-h16", "lang": "pt", "label": "high", "topic": "payments", "text": "Validar a assinatura dos webhooks do gateway de pagamento"}
+{"id": "pt-h17", "lang": "pt", "label": "high", "topic": "payments", "text": "Atualizar o faturamento quando o cliente muda de plano no meio do ciclo"}
+{"id": "pt-h18", "lang": "pt", "label": "high", "topic": "secrets", "text": "Mover as credenciais do banco para o cofre de segredos"}
+{"id": "pt-h19", "lang": "pt", "label": "high", "topic": "secrets", "text": "Parar de registrar tokens de acesso nos logs"}
+{"id": "pt-h20", "lang": "pt", "label": "high", "topic": "encryption", "text": "Criptografar os documentos enviados pelos clientes"}
+{"id": "pt-h21", "lang": "pt", "label": "high", "topic": "personal-data", "text": "Exportar os dados pessoais do titular conforme a LGPD"}
+{"id": "pt-h22", "lang": "pt", "label": "high", "topic": "personal-data", "text": "Excluir a conta do usuário e todos os dados dele a pedido"}
+{"id": "pt-h23", "lang": "pt", "label": "high", "topic": "personal-data", "text": "Armazenar CPF e endereço dos clientes"}
+{"id": "pt-h24", "lang": "pt", "label": "high", "topic": "migration", "text": "Remover a tabela antiga de pedidos e mover os registros para a nova"}
+{"id": "pt-h25", "lang": "pt", "label": "high", "topic": "migration", "text": "Criar a migração que renomeia a coluna email da tabela de usuários"}
+{"id": "pt-h26", "lang": "pt", "label": "high", "topic": "migration", "text": "Preencher a coluna tenant_id em todos os registros do banco"}
+{"id": "pt-h27", "lang": "pt", "label": "high", "topic": "infrastructure", "text": "Alterar a configuração do Terraform do banco principal"}
+{"id": "pt-h28", "lang": "pt", "label": "high", "topic": "infrastructure", "text": "Migrar o deploy do Heroku para a AWS"}
+{"id": "pt-h29", "lang": "pt", "label": "high", "topic": "infrastructure", "text": "Ajustar o balanceador de carga do ambiente de produção"}
+{"id": "pt-h30", "lang": "pt", "label": "high", "topic": "security", "text": "Corrigir a injeção de SQL na busca de tarefas"}
+{"id": "pt-h31", "lang": "pt", "label": "high", "topic": "security", "text": "Sanitizar o HTML dos comentários para evitar XSS"}
+{"id": "pt-h32", "lang": "pt", "label": "high", "topic": "security", "text": "Adicionar proteção contra CSRF nos formulários de configuração"}
+{"id": "pt-h33", "lang": "pt", "label": "high", "topic": "security", "text": "Corrigir a falha de segurança no upload de arquivos"}
+{"id": "pt-h34", "lang": "pt", "label": "high", "topic": "public-api", "text": "Remover os endpoints v1 da API pública"}
+{"id": "pt-h35", "lang": "pt", "label": "high", "topic": "public-api", "text": "Mudar o formato de resposta da API que os parceiros consomem"}
+{"id": "pt-n01", "lang": "pt", "label": "normal", "topic": "ui", "text": "Adicionar modo escuro na tela de configurações"}
+{"id": "pt-n02", "lang": "pt", "label": "normal", "topic": "bug", "text": "Corrigir o deslocamento da paginação na lista de tarefas"}
+{"id": "pt-n03", "lang": "pt", "label": "normal", "topic": "ui", "text": "Mostrar um indicador de carregamento no painel"}
+{"id": "pt-n04", "lang": "pt", "label": "normal", "topic": "refactor", "text": "Refatorar a validação de tarefas numa função só"}
+{"id": "pt-n05", "lang": "pt", "label": "normal", "topic": "feature", "text": "Adicionar campo de data de vencimento nas tarefas"}
+{"id": "pt-n06", "lang": "pt", "label": "normal", "topic": "ui", "text": "Ordenar as tags em ordem alfabética"}
+{"id": "pt-n07", "lang": "pt", "label": "normal", "topic": "docs", "text": "Atualizar o README com os novos passos de instalação"}
+{"id": "pt-n08", "lang": "pt", "label": "normal", "topic": "ui", "text": "Corrigir o erro de digitação no título da tela de login"}
+{"id": "pt-n09", "lang": "pt", "label": "normal", "topic": "ui", "text": "Trocar a cor do botão de login para azul"}
+{"id": "pt-n10", "lang": "pt", "label": "normal", "topic": "tests", "text": "Adicionar testes unitários para o formatador de datas"}
+{"id": "pt-n11", "lang": "pt", "label": "normal", "topic": "ui", "text": "Traduzir as telas de boas-vindas para o inglês"}
+{"id": "pt-n12", "lang": "pt", "label": "normal", "topic": "feature", "text": "Exportar a lista de tarefas em CSV"}
+{"id": "pt-n13", "lang": "pt", "label": "normal", "topic": "ui", "text": "Mostrar a foto do autor ao lado de cada comentário"}
+{"id": "pt-n14", "lang": "pt", "label": "normal", "topic": "feature", "text": "Contar as tarefas concluídas por semana no endpoint de estatísticas"}
+{"id": "pt-n15", "lang": "pt", "label": "normal", "topic": "docs", "text": "Documentar o fluxo de pagamento no guia de arquitetura"}
+{"id": "pt-n16", "lang": "pt", "label": "normal", "topic": "ui", "text": "Adicionar um rodapé com link para a política de privacidade"}
+{"id": "pt-n17", "lang": "pt", "label": "normal", "topic": "performance", "text": "Acelerar a busca de tarefas com cache em memória"}
+{"id": "pt-n18", "lang": "pt", "label": "normal", "topic": "feature", "text": "Adicionar atalhos de teclado no editor"}
+{"id": "pt-n19", "lang": "pt", "label": "normal", "topic": "tests", "text": "Corrigir o teste instável das tags"}
+{"id": "pt-n20", "lang": "pt", "label": "normal", "topic": "feature", "text": "Adicionar um filtro opcional por status em GET /tasks"}
+{"id": "pt-n21", "lang": "pt", "label": "normal", "topic": "ui", "text": "Melhorar a mensagem de erro quando o título da tarefa está vazio"}
+{"id": "pt-n22", "lang": "pt", "label": "normal", "topic": "ui", "text": "Criar a página 404"}
+{"id": "pt-n23", "lang": "pt", "label": "normal", "topic": "docs", "text": "Escrever a entrada do changelog da versão 1.4"}
+{"id": "pt-n24", "lang": "pt", "label": "normal", "topic": "ui", "text": "Ajustar texto vazio na tela inicial"}
+{"id": "pt-n25", "lang": "pt", "label": "normal", "topic": "observability", "text": "Registrar a duração de cada job em segundo plano"}
+{"id": "pt-n26", "lang": "pt", "label": "normal", "topic": "bug", "text": "Corrigir o erro de um a mais na visão semanal do calendário"}
+{"id": "pt-n27", "lang": "pt", "label": "normal", "topic": "tooling", "text": "Atualizar o pytest para a versão 8"}
+{"id": "pt-n28", "lang": "pt", "label": "normal", "topic": "ui", "text": "Adicionar diálogo de confirmação antes de arquivar um projeto"}
+{"id": "pt-n29", "lang": "pt", "label": "normal", "topic": "ui", "text": "Explicar o ciclo de cobrança num tooltip da página de preços"}
+{"id": "pt-n30", "lang": "pt", "label": "normal", "topic": "refactor", "text": "Mover os estilos de botão para um componente"}
+{"id": "pt-n31", "lang": "pt", "label": "normal", "topic": "ui", "text": "Adicionar ilustração de estado vazio na caixa de entrada"}
+{"id": "pt-n32", "lang": "pt", "label": "normal", "topic": "ui", "text": "Melhorar o layout da tela de perfil no celular"}
+{"id": "pt-n33", "lang": "pt", "label": "normal", "topic": "refactor", "text": "Renomear a função interna parseDate para parse_date"}
