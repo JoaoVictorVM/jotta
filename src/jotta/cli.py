@@ -266,6 +266,11 @@ def _add_eval_command(subparsers: SubParsers) -> None:
     harness.add_argument("--case", action="append", help="run only this case number, such as 018; repeatable")
     harness.add_argument("--evals", default="evals", help="the evals folder of a Jotta checkout (default: ./evals)")
     harness.set_defaults(handler=lambda args, _paths: evals.harness(args), needs_project=False)
+    risk = sub.add_parser("risk", help="Measure the risk classifier against the labeled dataset in evals/datasets/.")
+    risk.add_argument("--dataset", help="a JSONL dataset (default: <evals>/datasets/risk-classifier.jsonl)")
+    risk.add_argument("--evals", default="evals", help="the evals folder of a Jotta checkout (default: ./evals)")
+    risk.add_argument("--markdown", action="store_true", help="print a markdown table instead of JSON")
+    risk.set_defaults(handler=lambda args, _paths: evals.risk(args), needs_project=False)
 
 
 def _add_adapter_command(subparsers: SubParsers) -> None:

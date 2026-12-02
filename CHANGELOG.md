@@ -39,6 +39,8 @@ All notable changes to this project are recorded here.
 - Adds `jotta eval harness` and the executable harness cases in `evals/harness/`. Fourteen of the 24 behavior cases now check without an agent what Jotta enforces on its own, and their markdown names the file in its front matter. Writing them found and fixed two gaps:
   - The risk classifier now matches plurals, such as `payments` and `pagamentos`.
   - `jotta quality` now keeps the last line of a long log, counts the omitted lines correctly and records each command's duration.
+- Adds `evals/datasets/risk-classifier.jsonl`, 136 task descriptions in English and Portuguese labeled by risk, and `jotta eval risk`, which reports the precision and recall of the risk classifier.
+- Widens the risk classifier vocabulary with passwords, permissions, credentials, encryption, refunds, personal data, deploys, security flaws and their Portuguese forms. On the dataset, recall rises from 0.243 to 0.914 and precision from 0.708 to 0.889. ADR 0006 records why it stays a keyword list.
 
 ## 0.5.0
 

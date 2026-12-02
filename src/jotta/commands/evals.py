@@ -11,6 +11,7 @@ from pathlib import Path
 from jotta.core.state import JSONDict
 from jotta.evals import harness as eval_harness
 from jotta.evals import matrix as eval_matrix
+from jotta.evals import risk as eval_risk
 from jotta.evals.cases import CaseError, load_cases
 from jotta.evals.runner import DockerSandbox, build_image, run_case
 
@@ -122,3 +123,17 @@ def harness(args: argparse.Namespace) -> int:
     passed = all(result["passed"] for result in results)
     print(json.dumps({"passed": passed, "cases": results}, ensure_ascii=False, indent=2))
     return 0 if passed else 1
+
+
+def risk(args: argparse.Namespace) -> int:
+    path = Path(args.dataset) if args.dataset else Path(args.evals) / "datasets" / "risk-classifier.jsonl"
+    try:
+        report = eval_risk.measure(eval_risk.load_dataset(path.resolve()))
+    except CaseError as exc:
+        print(json.dumps({"status": "invalid", "error": str(exc)}))
+        return EXIT_INVALID
+    if args.markdown:
+        print(eval_risk.markdown(report), end="")
+    else:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0

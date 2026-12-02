@@ -15,6 +15,19 @@ from jotta.core.risk import risk_for
         "add card payments",
         "pagamentos com cartao",
         "rotate the secrets",
+        "reset the user password",
+        "alterar a senha do administrador",
+        "let admins edit permissions",
+        "integrate PayPal checkout",
+        "emitir reembolso do pedido",
+        "move the API key to the vault",
+        "encrypt the backups",
+        "answer GDPR requests",
+        "drop the sessions table",
+        "renomear a coluna nome",
+        "deploy to Kubernetes",
+        "corrigir a vulnerabilidade no upload",
+        "alterar a API publica",
     ],
 )
 def test_sensitive_work_is_high_risk(text: str) -> None:
@@ -23,8 +36,18 @@ def test_sensitive_work_is_high_risk(text: str) -> None:
     assert result["reasons"]
 
 
-def test_ordinary_work_is_normal_risk() -> None:
-    assert risk_for("ajustar texto vazio na tela inicial") == {"level": "normal", "reasons": []}
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ajustar texto vazio na tela inicial",
+        "remove the unused import",
+        "migrate the tests to pytest",
+        "add a token counter to the editor",
+        "sign the release notes",
+    ],
+)
+def test_ordinary_work_is_normal_risk(text: str) -> None:
+    assert risk_for(text) == {"level": "normal", "reasons": []}
 
 
 def test_reasons_are_unique_and_sorted() -> None:

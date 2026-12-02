@@ -11,6 +11,7 @@ These evals measure how an agent performs real tasks with Jotta installed: wheth
 | `docker/` | The image `jotta eval run` runs the agent in. |
 | `results/` | The versioned summaries of `jotta eval matrix`, one folder per date. |
 | `harness/` | The executable versions of the harness behavior cases, which run without an agent. |
+| `datasets/` | Labeled data for the parts of Jotta that classify text, such as the risk classifier. |
 
 ## The tasks-api fixture
 
@@ -45,6 +46,19 @@ jotta eval harness --case 018 # one case
 Each `check_` function receives an empty folder, creates a disposable Git project there with Jotta installed and calls `jotta` as separate processes, the way an agent or a hook does. `harness_project.py` holds the shared setup. For case 013, a scripted Orca command line stands in for Orca. The suite runs every case in `tests/test_eval_harness.py`, so CI checks them on every change.
 
 The executable version covers the harness's side of the case. The agent's side stays in the markdown for a person to review, for example when the agent asks the user instead of working around a denial. Ten cases depend entirely on an agent's judgment or on GitHub, so they stay as scripts a person follows: 003 to 009, 012, 016 and 017.
+
+## The risk classifier
+
+`jotta prepare` runs a high-risk task under `lean` as `strict`. `datasets/risk-classifier.jsonl` holds 136 task descriptions in English and Portuguese, each labeled `high` or `normal`. `jotta eval risk` scores the classifier in `jotta.core.risk` against them:
+
+```bash
+jotta eval risk             # JSON with the scores, per language, and each mistake
+jotta eval risk --markdown  # the same as a table
+```
+
+Each line has an `id`, the `lang`, the `label`, a `topic` and the `text`. A task is `high` when it changes authentication, authorization, payments, secrets, encryption, personal data, a data migration, production infrastructure, a security control or a public interface. A task that only mentions one of these, such as a docs page about payments, is `normal`.
+
+The suite fails if precision drops below 0.85 or recall below 0.9. [ADR 0006](../docs/decisions/0006-keyword-risk-classifier.md) records the scores and why the classifier stays a keyword list. Add a row for each task the classifier gets wrong in real use.
 
 ## Running a case
 

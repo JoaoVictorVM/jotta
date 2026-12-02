@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_HARNESS = ROOT / "src" / "jotta" / "templates" / ".jotta"
-TEXT_SUFFIXES = {".md", ".txt", ".py", ".json", ".yaml", ".yml", ".toml", ".gitignore", ".gitattributes"}
+TEXT_SUFFIXES = {".md", ".txt", ".py", ".json", ".jsonl", ".yaml", ".yml", ".toml", ".gitignore", ".gitattributes"}
 SKIP_PARTS = {".git", "__pycache__", ".venv", "venv", "dist", "build"}
 REQUIRED = {
     "README.md",
