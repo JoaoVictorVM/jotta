@@ -32,6 +32,13 @@ def test_the_dataset_is_balanced_across_languages_and_labels() -> None:
     assert min(counts.values()) >= 25
 
 
+def test_the_classifier_keeps_its_published_scores() -> None:
+    """A vocabulary change that lowers these numbers needs a new measurement in ADR 0006."""
+    report = measure(load_dataset(DATASET))
+    assert report["recall"] >= 0.9
+    assert report["precision"] >= 0.85
+
+
 def test_load_dataset_skips_blank_lines(tmp_path: Path) -> None:
     path = tmp_path / "set.jsonl"
     path.write_text(json.dumps(row("a", "high", "danger")) + "\n\n", encoding="utf-8")
