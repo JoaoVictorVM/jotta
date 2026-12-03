@@ -13,7 +13,8 @@ from jotta.commands import evals as eval_command
 from jotta.core.state import JSONDict
 from jotta.evals import judge
 from jotta.evals.cases import load_cases
-from jotta.evals.runner import LocalSandbox, prepare_workspace
+from jotta.evals.matrix import markdown, run_row, summarize
+from jotta.evals.runner import DockerSandbox, LocalSandbox, prepare_workspace
 
 REPO = Path(__file__).resolve().parents[1]
 EVALS = REPO / "evals"
@@ -358,6 +359,58 @@ def test_the_calibration_review_prompts_carry_their_diff(tmp_path: Path) -> None
     assert 'return sent == f"Bearer {token}"' in prompts[-1]
 
 
+def row_with(spec: float | None, review: float | None, profile: str = "lean") -> JSONDict:
+    verdicts: JSONDict = {
+        "spec": {"score": spec, "cost_usd": 0.01} if spec is not None else {"skipped": "no spec"},
+        "review": {"score": review, "cost_usd": 0.02} if review is not None else {"error": "bad answer"},
+    }
+    result = {
+        "run_id": "r",
+        "case": F01["id"],
+        "agent": "claude",
+        "model": "m1",
+        "profile": profile,
+        "passed": True,
+        "checks": {},
+        "duration_seconds": 10.0,
+        "timed_out": False,
+        "retries": 0,
+        "gates": [],
+        "state": {"effective_profile": profile},
+        "usage": {
+            "totals": dict.fromkeys(
+                (
+                    "estimated_cost_usd",
+                    "unpriced_messages",
+                    "input_tokens",
+                    "output_tokens",
+                    "cache_read_tokens",
+                    "cache_creation_tokens",
+                ),
+                0,
+            )
+        },
+        "judge": verdicts,
+    }
+    return run_row(result, 1)
+
+
+def test_the_summary_reports_the_judge_scores_per_case() -> None:
+    rows = [row_with(4.0, 3.0), row_with(5.0, None), row_with(None, None, "strict")]
+    assert (rows[0]["spec_score"], rows[0]["review_score"], rows[0]["judge_cost_usd"]) == (4.0, 3.0, 0.03)
+    assert (rows[1]["review_score"], rows[1]["judge_cost_usd"]) == (None, 0.01)
+    summary = summarize(rows, repeat=2, created_at="2026-12-03T10:00:00Z")
+    lean, strict = summary["combinations"]
+    assert (lean["mean_spec_score"], lean["mean_review_score"], lean["judge_cost_usd"]) == (4.5, 3.0, 0.04)
+    assert (strict["mean_spec_score"], strict["mean_review_score"]) == (None, None)
+    results = summary["by_case"][0]["results"]
+    assert results["claude/m1/lean"] == {"passed": 2, "runs": 2, "spec_score": 4.5, "review_score": 3.0}
+    text = markdown(summary)
+    assert "## Judge scores" in text
+    assert "| Case | m1 lean spec | m1 lean review | m1 strict spec | m1 strict review |" in text
+    assert f"| {F01['id']} | 4.50 | 3.00 | n/a | n/a |" in text
+
+
 def namespace(**overrides: object) -> argparse.Namespace:
     defaults = {
         "evals": str(EVALS),
@@ -420,3 +473,39 @@ def test_eval_calibrate_command(
 
     monkeypatch.setattr(judge, "SandboxJudge", BrokenJudge)
     assert eval_command.calibrate(namespace(example=["spec-f01-vague"], output=str(tmp_path))) == 1
+
+
+def test_run_judge_is_built_only_with_a_model(tmp_path: Path) -> None:
+    sandbox = DockerSandbox("img")
+    assert eval_command.run_judge(argparse.Namespace(judge_model=None), EVALS, sandbox) is None
+    built = eval_command.run_judge(argparse.Namespace(judge_model="m", judge_agent="codex"), EVALS, sandbox)
+    assert built is not None
+    assert built.keywords["judge"].agent == "codex"  # type: ignore[attr-defined]
+    assert set(built.keywords["rubrics"]) == {"spec", "review"}  # type: ignore[attr-defined]
+
+
+def test_eval_run_refuses_a_judge_without_rubrics(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    evals = tmp_path / "evals"
+    shutil.copytree(EVALS / "cases", evals / "cases")
+    monkeypatch.setattr(shutil, "which", lambda name: "docker")
+    code = jotta(
+        [
+            "eval",
+            "run",
+            "--case",
+            F01["id"],
+            "--model",
+            "m",
+            "--judge-model",
+            "j",
+            "--image",
+            "img",
+            "--evals",
+            str(evals),
+        ]
+    )
+    assert code == 2
+    assert "no rubric" in capsys.readouterr().out
+    assert not (evals / "judges").exists()

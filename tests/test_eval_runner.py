@@ -113,8 +113,10 @@ def test_a_scripted_agent_runs_a_case_end_to_end(tmp_path: Path) -> None:
         timeout=300,
         pricing=pricing,
         command_for=scripted(tmp_path, case),
+        judge=lambda case, workspace, home: {"spec": {"skipped": f"{case['task']} {workspace.name} {home.name}"}},
     )
     assert result["passed"] is True, json.dumps(result["verification"], indent=2)
+    assert result["judge"] == {"spec": {"skipped": "F01 workspace home"}}
     assert result["agent_exit_code"] == 0
     assert result["timed_out"] is False
     assert result["checks"]["behavior"] == {"passed": 3, "total": 3}
@@ -290,6 +292,8 @@ def namespace(**overrides: object) -> argparse.Namespace:
         "model": "m",
         "profile": "lean",
         "timeout": 10.0,
+        "judge_model": None,
+        "judge_agent": "claude",
     }
     return argparse.Namespace(**{**defaults, **overrides})
 

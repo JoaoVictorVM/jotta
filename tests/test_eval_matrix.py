@@ -102,8 +102,13 @@ def test_run_matrix_runs_every_case_for_each_combination(tmp_path: Path) -> None
     assert (strict["success_rate"], strict["mean_duration_seconds"], strict["gates"]) == (1.0, 120.0, {})
     assert summary["by_case"][1] == {
         "case": "tasks-api-f04-token-auth",
-        "results": {"claude/m1/lean": {"passed": 0, "runs": 2}, "claude/m1/strict": {"passed": 2, "runs": 2}},
+        "results": {
+            "claude/m1/lean": {"passed": 0, "runs": 2, "spec_score": None, "review_score": None},
+            "claude/m1/strict": {"passed": 2, "runs": 2, "spec_score": None, "review_score": None},
+        },
     }
+    assert (lean["mean_spec_score"], lean["mean_review_score"], lean["judge_cost_usd"]) == (None, None, 0.0)
+    assert "## Judge scores" not in matrix.markdown(summary)
     assert summary["profiles"] == ["lean", "strict"]
     assert summary["cases"] == ["tasks-api-f01-status-filter", "tasks-api-f04-token-auth"]
 
@@ -199,6 +204,8 @@ def namespace(**overrides: object) -> argparse.Namespace:
         "model": ["m1"],
         "profile": None,
         "timeout": 10.0,
+        "judge_model": None,
+        "judge_agent": "claude",
     }
     return argparse.Namespace(**{**defaults, **overrides})
 
