@@ -1,0 +1,13 @@
+{
+  "verdict": "approved",
+  "blocking_findings": [],
+  "important_findings": [],
+  "suggestions": [
+    {
+      "reason": "Consider making the auth code a bit cleaner."
+    }
+  ],
+  "evidence": {
+    "tests": "The tests pass."
+  }
+}

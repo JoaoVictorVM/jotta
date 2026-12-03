@@ -271,6 +271,14 @@ def _add_eval_command(subparsers: SubParsers) -> None:
     risk.add_argument("--evals", default="evals", help="the evals folder of a Jotta checkout (default: ./evals)")
     risk.add_argument("--markdown", action="store_true", help="print a markdown table instead of JSON")
     risk.set_defaults(handler=lambda args, _paths: evals.risk(args), needs_project=False)
+    calibrate = sub.add_parser("calibrate", help="Score the hand-labeled examples in evals/judges/calibration/.")
+    calibrate.add_argument("--judge-model", required=True, help="the model that judges, such as claude-sonnet-5-5")
+    calibrate.add_argument("--judge-agent", choices=["claude", "codex"], default="claude")
+    calibrate.add_argument("--example", action="append", help="score only this example id; repeatable")
+    calibrate.add_argument("--evals", default="evals", help="the evals folder of a Jotta checkout (default: ./evals)")
+    calibrate.add_argument("--output", help="folder for the judge's files (default: ~/.jotta/eval-runs)")
+    calibrate.add_argument("--image", help="use this Docker image instead of building evals/docker/Dockerfile")
+    calibrate.set_defaults(handler=lambda args, _paths: evals.calibrate(args), needs_project=False)
 
 
 def _add_adapter_command(subparsers: SubParsers) -> None:

@@ -6,10 +6,12 @@ import argparse
 import json
 import shutil
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from jotta.core.state import JSONDict
 from jotta.evals import harness as eval_harness
+from jotta.evals import judge as eval_judge
 from jotta.evals import matrix as eval_matrix
 from jotta.evals import risk as eval_risk
 from jotta.evals.cases import CaseError, load_cases
@@ -137,3 +139,32 @@ def risk(args: argparse.Namespace) -> int:
     else:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
+
+
+def calibrate(args: argparse.Namespace) -> int:
+    evals = Path(args.evals).resolve()
+    folder = evals / "judges"
+    try:
+        rubrics = eval_judge.load_rubrics(folder)
+        cases = load_cases(evals / "cases")
+        examples = eval_judge.load_calibration(folder / "calibration", rubrics, cases)
+        if args.example:
+            unknown = sorted(set(args.example) - {example["id"] for example in examples})
+            if unknown:
+                raise CaseError(f"unknown calibration examples {', '.join(unknown)}")
+            examples = [example for example in examples if example["id"] in args.example]
+        if shutil.which("docker") is None:
+            raise CaseError("docker is not installed or not on PATH")
+        image = args.image or build_image(evals.parent, evals)
+        judge = eval_judge.SandboxJudge(DockerSandbox(image), args.judge_agent, args.judge_model)
+        output = (Path(args.output).resolve() if args.output else default_output()) / f"calibration-{now_slug()}"
+        report = eval_judge.calibrate(examples, rubrics, cases, folder / "calibration", judge, output)
+    except CaseError as exc:
+        print(json.dumps({"status": "invalid", "error": str(exc)}))
+        return EXIT_INVALID
+    print(json.dumps({**report, "judge_agent": args.judge_agent, "judge_model": args.judge_model}, indent=2))
+    return 0 if report["errors"] == 0 else 1
+
+
+def now_slug() -> str:
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

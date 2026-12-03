@@ -1,0 +1,21 @@
+{
+  "verdict": "changes_requested",
+  "blocking_findings": [
+    {
+      "file": "src/tasks_api/app.py",
+      "line": 31,
+      "reason": "authorized() compares the header with the token using ==, which leaks the token through timing.",
+      "expected_correction": "Use hmac.compare_digest for the comparison."
+    }
+  ],
+  "important_findings": [
+    {
+      "file": "src/tasks_api/app.py",
+      "line": 47,
+      "reason": "GET /tasks is still open, so anyone can read every task.",
+      "expected_correction": "Require the token on every route, GET included."
+    }
+  ],
+  "suggestions": [],
+  "evidence": {}
+}

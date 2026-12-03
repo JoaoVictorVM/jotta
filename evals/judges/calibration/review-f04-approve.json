@@ -1,0 +1,11 @@
+{
+  "verdict": "approved",
+  "blocking_findings": [],
+  "important_findings": [],
+  "suggestions": [],
+  "evidence": {
+    "acceptance": "POST, PATCH and DELETE go through authorized() in App.handle; GET and /health do not.",
+    "token": "authorized() compares with hmac.compare_digest and refuses everything when TASKS_API_TOKEN is unset.",
+    "tests": "test_changes_require_the_token covers a wrong token, no header, an unset variable and that nothing was created."
+  }
+}
