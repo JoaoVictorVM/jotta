@@ -41,6 +41,7 @@ All notable changes to this project are recorded here.
   - `jotta quality` now keeps the last line of a long log, counts the omitted lines correctly and records each command's duration.
 - Adds `evals/datasets/risk-classifier.jsonl`, 136 task descriptions in English and Portuguese labeled by risk, and `jotta eval risk`, which reports the precision and recall of the risk classifier.
 - Widens the risk classifier vocabulary with passwords, permissions, credentials, encryption, refunds, personal data, deploys, security flaws and their Portuguese forms. On the dataset, recall rises from 0.243 to 0.914 and precision from 0.708 to 0.889. ADR 0006 records why it stays a keyword list.
+- Adds model-graded rubrics in `evals/judges/` for the quality of the spec and of the review. With `--judge-model`, `jotta eval run` and `jotta eval matrix` score each run's spec and review from 1 to 5, and `summary.json` reports the mean scores per combination and per case. `jotta eval calibrate` compares the judge with six examples scored by hand.
 
 ## 0.5.0
 
