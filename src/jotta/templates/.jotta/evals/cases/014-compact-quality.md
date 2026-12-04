@@ -1,5 +1,6 @@
 ---
 executable: evals/harness/014-compact-quality.py
+failures: FAIL-003
 ---
 
 # Compact quality evidence

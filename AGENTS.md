@@ -11,7 +11,7 @@ Instructions for agents working on the Jotta source repository. The harness that
 | `tests/` | pytest suite: `tests/unit/` for modules, the top level for commands and installation |
 | `scripts/` | Repository tooling: public repository and package check |
 | `docs/` | Human documentation |
-| `evals/` | Fixture apps, eval cases, their verifiers, reference solutions, the executable harness cases, the risk classifier dataset, the judge rubrics, the Docker image of `jotta eval run` and the versioned results of `jotta eval matrix`; do not fix the fixtures' planted problems |
+| `evals/` | Fixture apps, eval cases, their verifiers, reference solutions, the executable harness cases, the risk classifier dataset, the judge rubrics, the Docker image of `jotta eval run` and the versioned results of `jotta eval matrix` and the failure log; do not fix the fixtures' planted problems |
 
 ## Development
 
