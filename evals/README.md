@@ -13,6 +13,7 @@ These evals measure how an agent performs real tasks with Jotta installed: wheth
 | `harness/` | The executable versions of the harness behavior cases, which run without an agent. |
 | `datasets/` | Labeled data for the parts of Jotta that classify text, such as the risk classifier. |
 | `judges/` | The rubrics a model uses to score the spec and the review of a run, and the examples scored by hand that calibrate it. |
+| `failure-log.md` | The failures of Jotta observed in evals or in real use, each with the fix that guards it and when it was re-evaluated. |
 
 ## The tasks-api fixture
 

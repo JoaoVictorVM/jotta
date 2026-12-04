@@ -1,5 +1,6 @@
 ---
 executable: evals/harness/015-profile-routing.py
+failures: FAIL-004, FAIL-005
 ---
 
 # Profile routing

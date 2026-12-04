@@ -1,5 +1,6 @@
 ---
 executable: evals/harness/011-model-routing.py
+failures: FAIL-001
 ---
 
 # Case 011: model routing

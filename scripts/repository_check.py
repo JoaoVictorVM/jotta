@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_HARNESS = ROOT / "src" / "jotta" / "templates" / ".jotta"
+FAILURE_LOG = ROOT / "evals" / "failure-log.md"
+FAILURE_ID = re.compile(r"\bFAIL-\d{3}\b")
 TEXT_SUFFIXES = {".md", ".txt", ".py", ".json", ".jsonl", ".yaml", ".yml", ".toml", ".gitignore", ".gitattributes"}
 SKIP_PARTS = {".git", "__pycache__", ".venv", "venv", "dist", "build"}
 REQUIRED = {
@@ -25,6 +27,7 @@ REQUIRED = {
     "pyproject.toml",
     ".github/workflows/ci.yml",
     "scripts/repository_check.py",
+    "evals/failure-log.md",
     "src/jotta/templates/AGENTS.md",
     "src/jotta/templates/CLAUDE.md",
     "src/jotta/templates/.jotta/config.yaml",
@@ -34,6 +37,22 @@ REQUIRED = {
 
 def public_files() -> list[Path]:
     return [path for path in ROOT.rglob("*") if path.is_file() and not (set(path.parts) & SKIP_PARTS)]
+
+
+def failure_errors(cited: dict[str, set[str]]) -> list[str]:
+    """A cited failure ID missing from the log, or an ID the log defines twice."""
+    if not FAILURE_LOG.is_file():
+        return []
+    rows = re.findall(r"(?m)^\|\s*(FAIL-\d{3})\s*\|", FAILURE_LOG.read_text(encoding="utf-8"))
+    errors = [
+        f"failure ID defined twice in evals/failure-log.md: {name}"
+        for name in sorted(set(rows))
+        if rows.count(name) > 1
+    ]
+    for name, files in sorted(cited.items()):
+        if name not in rows:
+            errors.append(f"failure ID {name} is not in evals/failure-log.md: {', '.join(sorted(files))}")
+    return errors
 
 
 def main() -> int:
@@ -57,6 +76,7 @@ def main() -> int:
     bearer = re.compile(r"authorization\s*:\s*bearer\s+\S+", re.I)
     private_key = re.compile("-----BEGIN " + "PRIVATE KEY-----")
     patterns = [windows_user, unix_user, github_token, openai_style, aws_key, bearer, private_key]
+    cited: dict[str, set[str]] = {}
 
     for path in public_files():
         relative = path.relative_to(ROOT)
@@ -70,6 +90,9 @@ def main() -> int:
             text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
+        if path != FAILURE_LOG and path != Path(__file__).resolve():
+            for name in FAILURE_ID.findall(text):
+                cited.setdefault(name, set()).add(relative.as_posix())
         if "\u2013" in text or "\u2014" in text:
             errors.append(f"forbidden dash character: {relative}")
         for pattern in patterns:
@@ -81,6 +104,8 @@ def main() -> int:
                 json.loads(text)
             except json.JSONDecodeError as exc:
                 errors.append(f"invalid JSON {relative}: {exc}")
+
+    errors.extend(failure_errors(cited))
 
     if (TEMPLATE_HARNESS / "state").exists():
         errors.append("templates must not ship execution state; it is created under runtime/state")
