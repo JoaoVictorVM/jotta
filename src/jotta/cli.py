@@ -264,6 +264,11 @@ def _add_eval_command(subparsers: SubParsers) -> None:
     matrix.add_argument("--results", help="folder for the dated summaries (default: <evals>/results)")
     matrix.add_argument("--timeout", type=float, default=1800.0, help="seconds before each agent run is stopped")
     matrix.add_argument("--pricing", help="a pricing.json with the model prices used to estimate the cost")
+    matrix.add_argument(
+        "--max-cost",
+        type=float,
+        help="start no new run once the runs have cost this many dollars; needs --pricing (default: no limit)",
+    )
     matrix.add_argument("--image", help="use this Docker image instead of building evals/docker/Dockerfile")
     matrix.add_argument("--judge-model", help="score the spec and the review with this model (default: no judge)")
     matrix.add_argument(

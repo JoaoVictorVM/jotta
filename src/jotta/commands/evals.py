@@ -94,6 +94,10 @@ def matrix(args: argparse.Namespace) -> int:
             raise CaseError(f"no pricing file {args.pricing}")
         if args.repeat < 1:
             raise CaseError("--repeat must be at least 1")
+        if args.max_cost is not None and args.max_cost <= 0:
+            raise CaseError("--max-cost must be more than zero")
+        if args.max_cost is not None and not args.pricing:
+            raise CaseError("--max-cost needs --pricing, since the installed pricing.json has no prices")
         if shutil.which("docker") is None:
             raise CaseError("docker is not installed or not on PATH")
         cases = load_cases(evals / "cases")
@@ -104,6 +108,8 @@ def matrix(args: argparse.Namespace) -> int:
         selected = [known[name] for name in args.case] if args.case else cases
         if args.judge_model:
             eval_judge.load_rubrics(evals / "judges")
+        models = list(dict.fromkeys(args.model))
+        profiles = list(dict.fromkeys(args.profile or ["lean", "strict"]))
         image = args.image or build_image(evals.parent, evals)
         sandbox = DockerSandbox(image)
         rows = eval_matrix.run_matrix(
@@ -113,15 +119,19 @@ def matrix(args: argparse.Namespace) -> int:
             Path(args.output).resolve() if args.output else default_output(),
             sandbox,
             agent=args.agent,
-            models=list(dict.fromkeys(args.model)),
-            profiles=list(dict.fromkeys(args.profile or ["lean", "strict"])),
+            models=models,
+            profiles=profiles,
             repeat=args.repeat,
             timeout=args.timeout,
             pricing=Path(args.pricing).resolve() if args.pricing else None,
             progress=eval_matrix.stderr,
             judge=run_judge(args, evals, sandbox),
+            max_cost=args.max_cost,
         )
-        summary_data = eval_matrix.summarize(rows, repeat=args.repeat)
+        planned = eval_matrix.planned_runs(
+            selected=len(selected), models=len(models), profiles=len(profiles), repeat=args.repeat
+        )
+        summary_data = eval_matrix.summarize(rows, repeat=args.repeat, planned=planned, max_cost=args.max_cost)
         folder = eval_matrix.write_results(
             summary_data, Path(args.results).resolve() if args.results else evals / "results"
         )

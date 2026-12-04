@@ -169,6 +169,60 @@ def test_markdown_and_dated_folders(tmp_path: Path) -> None:
         matrix.summarize([], repeat=1)
 
 
+def test_the_cost_limit_stops_new_runs(tmp_path: Path) -> None:
+    messages: list[str] = []
+    selected = [BY_ID["tasks-api-f01-status-filter"], BY_ID["tasks-api-f04-token-auth"]]
+    options: JSONDict = {
+        "agent": "claude",
+        "models": ["m1"],
+        "profiles": ["lean", "strict"],
+        "repeat": 1,
+        "timeout": 10,
+        "run": fake_run(tmp_path),
+    }
+    rows = matrix.run_matrix(
+        selected, CASES, EVALS, tmp_path, LocalSandbox(), progress=messages.append, max_cost=0.6, **options
+    )
+    assert len(rows) == 3
+    assert messages[-1] == "stopped after 3 of 4 runs: the cost limit of $0.60 was reached"
+    planned = matrix.planned_runs(selected=2, models=1, profiles=2, repeat=1)
+    summary = matrix.summarize(rows, repeat=1, created_at="2026-11-29T12:00:00Z", planned=planned, max_cost=0.6)
+    assert (summary["planned_runs"], summary["max_cost_usd"], summary["total_cost_usd"]) == (4, 0.6, 0.75)
+    assert summary["stopped"] == "cost-limit"
+    assert (
+        "The matrix stopped after 3 of 4 runs: the cost limit of $0.60 was reached. The runs cost $0.7500."
+        in matrix.markdown(summary)
+    )
+
+    rows[0]["judge_cost_usd"] = 0.1
+    assert matrix.spent(rows) == pytest.approx(0.85)
+    everything = matrix.run_matrix(selected, CASES, EVALS, tmp_path, LocalSandbox(), max_cost=5.0, **options)
+    summary = matrix.summarize(everything, repeat=1, planned=4, max_cost=5.0)
+    assert (len(everything), summary["stopped"]) == (4, None)
+    assert "cost limit" not in matrix.markdown(summary)
+    unlimited = matrix.summarize(everything, repeat=1)
+    assert (unlimited["planned_runs"], unlimited["max_cost_usd"], unlimited["stopped"]) == (4, None, None)
+
+    messages.clear()
+    unpriced = matrix.run_matrix(
+        selected,
+        CASES,
+        EVALS,
+        tmp_path,
+        LocalSandbox(),
+        progress=messages.append,
+        max_cost=5.0,
+        **{**options, "models": ["unpriced"]},
+    )
+    assert len(unpriced) == 1
+    assert (
+        messages[-1] == "stopped after 1 of 4 runs: a model has no price, so the cost limit of $5.00 cannot be enforced"
+    )
+    summary = matrix.summarize(unpriced, repeat=1, planned=4, max_cost=5.0)
+    assert summary["stopped"] == "unpriced-model"
+    assert "a model has no price" in matrix.markdown(summary)
+
+
 def test_gates_fired_reads_the_final_state(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
     prepare_workspace(BY_ID["tasks-api-f01-status-filter"], CASES, EVALS, workspace, "lean")
@@ -206,6 +260,7 @@ def namespace(**overrides: object) -> argparse.Namespace:
         "timeout": 10.0,
         "judge_model": None,
         "judge_agent": "claude",
+        "max_cost": None,
     }
     return argparse.Namespace(**{**defaults, **overrides})
 
@@ -218,6 +273,8 @@ def test_eval_matrix_command_rejects_invalid_requests(
         ({"pricing": "missing.json"}, "no pricing file"),
         ({"repeat": 0}, "--repeat must be at least 1"),
         ({"case": ["nope"]}, "unknown cases nope"),
+        ({"max_cost": 0.0}, "--max-cost must be more than zero"),
+        ({"max_cost": 5.0}, "--max-cost needs --pricing"),
     ):
         assert eval_command.matrix(namespace(**overrides)) == 2
         assert message in capsys.readouterr().out
@@ -238,6 +295,8 @@ def test_eval_matrix_command_writes_the_summary(
         return real(selected, *args, **{**options, "run": fake_run(tmp_path / "runs")})  # type: ignore[arg-type]
 
     monkeypatch.setattr(matrix, "run_matrix", run_matrix)
+    pricing = tmp_path / "pricing.json"
+    pricing.write_text('{"models": {}}', encoding="utf-8")
     code = jotta(
         [
             "eval",
@@ -256,14 +315,20 @@ def test_eval_matrix_command_writes_the_summary(
             str(tmp_path / "runs"),
             "--results",
             str(tmp_path / "results"),
+            "--pricing",
+            str(pricing),
+            "--max-cost",
+            "0.3",
         ]
     )
     assert code == 0
     out = capsys.readouterr().out
     assert "| claude | m1 | lean | 0/1 |" in out
+    assert seen["max_cost"] == 0.3
     assert seen["models"] == ["m1"]
     assert seen["profiles"] == ["lean", "strict"]
     assert seen["selected"] == ["tasks-api-f04-token-auth"]
     [folder] = (tmp_path / "results").iterdir()
-    assert json.loads((folder / "summary.json").read_text(encoding="utf-8"))["repeat"] == 1
+    data = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    assert (data["repeat"], data["planned_runs"], data["max_cost_usd"], data["stopped"]) == (1, 2, 0.3, None)
     assert (folder / "summary.md").is_file()
