@@ -101,6 +101,7 @@ jotta eval matrix --model claude-sonnet-5-5 --model claude-opus-5-5 --repeat 3 -
 
 - `--profile` is repeatable and defaults to `lean` and `strict`.
 - `--case` limits the run to some cases.
+- `--max-cost` starts no new run once the agents and the judge have cost that many dollars. It needs `--pricing`, and a run that used a model without a price also stops the matrix, since its cost is unknown. The limit is checked between runs, so the last run can take the total past it.
 - The other options are those of `jotta eval run`.
 
 The runs happen one after the other, so a full matrix takes a while and costs what all of its runs cost. A run that cannot start, such as a patch that no longer applies, becomes a failed row with the reason, and the matrix goes on.
@@ -109,7 +110,8 @@ The command writes two files to `results/<date>/`, or to `results/<date>-2/` whe
 - `summary.json` holds:
   - one entry per agent, model and profile, with the success rate, the total and mean cost, the mean time and tokens, the retries, the timeouts, the gates that fired and the judge's mean scores;
   - the result of each case per combination;
-  - one compact row per run.
+  - one compact row per run;
+  - the planned runs, the cost limit, the total cost and, in `stopped`, why the limit stopped the matrix early.
 - `summary.md` holds the same summary as tables.
 
 Both files are meant to be committed. They keep no local path; the run folders with the workspaces and transcripts stay under `--output`.
@@ -122,6 +124,22 @@ Both files are meant to be committed. They keep no local path; the run folders w
 | Retries | The checkpoints recorded for the case's task beyond the first |
 | Gates | `risk-elevation` when the risk raised the profile, `human-gate:<name>` when the run stopped on a listed gate, `budget` when the budget guard blocked it and `timeout` when the agent was stopped |
 | Spec and review | The judge's mean score from 1 to 5, when `--judge-model` is given and the run left a spec or a review |
+
+### Running the matrix on GitHub
+
+The `evals` workflow in `.github/workflows/evals.yml` runs the matrix on a GitHub runner, so it needs no local machine. Start it from the Actions tab or with `gh workflow run evals -f models="claude-sonnet-5-5"`. Its inputs are the models, profiles and cases separated by spaces, the agent, the repetitions, the cost limit in dollars, which defaults to 10, the judge model, and an issue or pull request number to comment on.
+
+It needs, in the repository settings:
+
+| Setting | Kind | Contents |
+|---|---|---|
+| `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | Secret | The credential of the `claude` agent |
+| `OPENAI_API_KEY` or `CODEX_API_KEY` | Secret | The credential of the `codex` agent |
+| `EVALS_PRICING` | Variable | A `pricing.json` with the prices of the models, which the cost limit needs |
+
+The workflow writes `summary.md` to the run's summary page, uploads the result folder as the `eval-summary-<run id>` artifact and, with a number, comments the summary on that issue or pull request. It does not commit the result: download the artifact and commit it under `results/` when it is worth keeping. The run folders, with the agents' transcripts, stay on the runner.
+
+The weekly schedule, on Mondays at 06:00 UTC, runs only when the `EVALS_SCHEDULE` variable is `true`. It reads its settings from the variables `EVALS_MODELS`, `EVALS_PROFILES`, `EVALS_CASES`, `EVALS_AGENT`, `EVALS_REPEAT`, `EVALS_MAX_COST`, `EVALS_JUDGE_MODEL` and `EVALS_COMMENT_ON`, with the same defaults as the inputs.
 
 ## Judging the spec and the review
 
