@@ -17,3 +17,5 @@ A case whose front matter names an `executable` file is also checked without an 
 The case's text still describes the agent's side, such as stopping to ask the user instead of working around a denial. A person reviews that part.
 
 The cases without an `executable` file depend on an agent's judgment across providers, so a person runs them by hand.
+
+A case's `failures` field names the failures of Jotta it guards, from the failure log of the Jotta repository. Record the failures of the harness you observe in this project in `failure-log.md`.
