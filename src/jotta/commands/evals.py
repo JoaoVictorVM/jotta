@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import shutil
 import sys
+from collections.abc import Callable
+from datetime import datetime, timezone
 from pathlib import Path
 
 from jotta.core.state import JSONDict
 from jotta.evals import harness as eval_harness
+from jotta.evals import judge as eval_judge
 from jotta.evals import matrix as eval_matrix
 from jotta.evals import risk as eval_risk
 from jotta.evals.cases import CaseError, load_cases
@@ -28,8 +32,24 @@ def summary(result: JSONDict) -> JSONDict:
     return {
         **{key: result[key] for key in keys},
         "estimated_cost_usd": usage["estimated_cost_usd"],
+        "judge": {
+            artifact: verdict.get("score", verdict.get("skipped") or verdict.get("error"))
+            for artifact, verdict in (result.get("judge") or {}).items()
+        }
+        or None,
         "result": str(Path(result["folder"]) / "result.json"),
     }
+
+
+def run_judge(
+    args: argparse.Namespace, evals: Path, sandbox: DockerSandbox
+) -> Callable[[JSONDict, Path, Path], JSONDict] | None:
+    """The judge of ``--judge-model``, which scores each run's spec and review, or ``None`` without one."""
+    if not args.judge_model:
+        return None
+    rubrics = eval_judge.load_rubrics(evals / "judges")
+    judge = eval_judge.SandboxJudge(sandbox, args.judge_agent, args.judge_model)
+    return functools.partial(eval_judge.judge_run, rubrics=rubrics, judge=judge)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -43,18 +63,22 @@ def run(args: argparse.Namespace) -> int:
         case = next((item for item in cases if item["id"] == args.case), None)
         if case is None:
             raise CaseError(f"unknown case {args.case}")
+        if args.judge_model:
+            eval_judge.load_rubrics(evals / "judges")
         image = args.image or build_image(evals.parent, evals)
+        sandbox = DockerSandbox(image)
         result = run_case(
             case,
             cases,
             evals,
             Path(args.output).resolve() if args.output else default_output(),
-            DockerSandbox(image),
+            sandbox,
             agent=args.agent,
             model=args.model,
             profile=args.profile,
             timeout=args.timeout,
             pricing=Path(args.pricing).resolve() if args.pricing else None,
+            judge=run_judge(args, evals, sandbox),
         )
     except CaseError as exc:
         print(json.dumps({"status": "invalid", "error": str(exc)}), file=sys.stdout)
@@ -78,13 +102,16 @@ def matrix(args: argparse.Namespace) -> int:
         if unknown:
             raise CaseError(f"unknown cases {', '.join(unknown)}")
         selected = [known[name] for name in args.case] if args.case else cases
+        if args.judge_model:
+            eval_judge.load_rubrics(evals / "judges")
         image = args.image or build_image(evals.parent, evals)
+        sandbox = DockerSandbox(image)
         rows = eval_matrix.run_matrix(
             selected,
             cases,
             evals,
             Path(args.output).resolve() if args.output else default_output(),
-            DockerSandbox(image),
+            sandbox,
             agent=args.agent,
             models=list(dict.fromkeys(args.model)),
             profiles=list(dict.fromkeys(args.profile or ["lean", "strict"])),
@@ -92,6 +119,7 @@ def matrix(args: argparse.Namespace) -> int:
             timeout=args.timeout,
             pricing=Path(args.pricing).resolve() if args.pricing else None,
             progress=eval_matrix.stderr,
+            judge=run_judge(args, evals, sandbox),
         )
         summary_data = eval_matrix.summarize(rows, repeat=args.repeat)
         folder = eval_matrix.write_results(
@@ -137,3 +165,32 @@ def risk(args: argparse.Namespace) -> int:
     else:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
+
+
+def calibrate(args: argparse.Namespace) -> int:
+    evals = Path(args.evals).resolve()
+    folder = evals / "judges"
+    try:
+        rubrics = eval_judge.load_rubrics(folder)
+        cases = load_cases(evals / "cases")
+        examples = eval_judge.load_calibration(folder / "calibration", rubrics, cases)
+        if args.example:
+            unknown = sorted(set(args.example) - {example["id"] for example in examples})
+            if unknown:
+                raise CaseError(f"unknown calibration examples {', '.join(unknown)}")
+            examples = [example for example in examples if example["id"] in args.example]
+        if shutil.which("docker") is None:
+            raise CaseError("docker is not installed or not on PATH")
+        image = args.image or build_image(evals.parent, evals)
+        judge = eval_judge.SandboxJudge(DockerSandbox(image), args.judge_agent, args.judge_model)
+        output = (Path(args.output).resolve() if args.output else default_output()) / f"calibration-{now_slug()}"
+        report = eval_judge.calibrate(examples, rubrics, cases, folder / "calibration", judge, output)
+    except CaseError as exc:
+        print(json.dumps({"status": "invalid", "error": str(exc)}))
+        return EXIT_INVALID
+    print(json.dumps({**report, "judge_agent": args.judge_agent, "judge_model": args.judge_model}, indent=2))
+    return 0 if report["errors"] == 0 else 1
+
+
+def now_slug() -> str:
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

@@ -3,8 +3,8 @@
 A matrix run calls ``run_case`` once per case, model, profile and repetition. Then it writes two files to
 ``evals/results/<date>/``, which are meant to be versioned:
 
-- ``summary.json`` holds, for each combination, the success rate, the cost, the time, the retries and the gates
-  that fired, the result of each case, and one compact row per run;
+- ``summary.json`` holds, for each combination, the success rate, the cost, the time, the retries, the gates
+  that fired and the judge's mean scores, the result of each case, and one compact row per run;
 - ``summary.md`` holds the same summary as Markdown tables.
 
 The files keep no local path, so they can be published. The run folders with the workspaces and transcripts stay
@@ -42,6 +42,7 @@ def run_matrix(
     pricing: Path | None = None,
     run: RunCase = run_case,
     progress: Callable[[str], None] | None = None,
+    judge: Callable[[JSONDict, Path, Path], JSONDict] | None = None,
 ) -> list[JSONDict]:
     """One compact row per run, in the order the runs happened. A run that cannot start becomes a failed row."""
     plan = [
@@ -65,6 +66,7 @@ def run_matrix(
                 profile=profile,
                 timeout=timeout,
                 pricing=pricing,
+                judge=judge,
             )
             row = run_row(result, repetition)
         except CaseError as exc:
@@ -79,8 +81,16 @@ def run_matrix(
     return rows
 
 
+def judged(result: JSONDict, artifact: str, key: str) -> float | None:
+    """One value of the judge's verdict on ``artifact``, or ``None`` when it was skipped or failed."""
+    verdict = (result.get("judge") or {}).get(artifact) or {}
+    value = verdict.get(key)
+    return float(value) if isinstance(value, (int, float)) else None
+
+
 def run_row(result: JSONDict, repetition: int) -> JSONDict:
     usage = result["usage"]
+    judge_cost = sum(judged(result, artifact, "cost_usd") or 0.0 for artifact in ("spec", "review"))
     return {
         "case": result["case"],
         "agent": result["agent"],
@@ -100,6 +110,9 @@ def run_row(result: JSONDict, repetition: int) -> JSONDict:
         "retries": result["retries"],
         "gates": result["gates"],
         "effective_profile": result["state"]["effective_profile"],
+        "spec_score": judged(result, "spec", "score"),
+        "review_score": judged(result, "review", "score"),
+        "judge_cost_usd": round(judge_cost, 6),
         "run_id": result["run_id"],
         "error": None,
     }
@@ -125,6 +138,9 @@ def error_row(case: JSONDict, agent: str, model: str, profile: str, repetition: 
         "retries": 0,
         "gates": [],
         "effective_profile": None,
+        "spec_score": None,
+        "review_score": None,
+        "judge_cost_usd": 0.0,
         "run_id": None,
         "error": error,
     }
@@ -141,6 +157,12 @@ def without_paths(message: str, evals: Path, output: Path) -> str:
 def mean(values: Iterable[float]) -> float:
     items = list(values)
     return sum(items) / len(items) if items else 0.0
+
+
+def mean_score(rows: list[JSONDict], field: str) -> float | None:
+    """The mean of the judge's scores in ``field``, or ``None`` when no run has one."""
+    scores = [row[field] for row in rows if row.get(field) is not None]
+    return round(mean(scores), 2) if scores else None
 
 
 def combination(rows: list[JSONDict]) -> JSONDict:
@@ -166,6 +188,9 @@ def combination(rows: list[JSONDict]) -> JSONDict:
         "mean_retries": round(mean(row["retries"] for row in rows), 2),
         "timeouts": sum(1 for row in rows if row["timed_out"]),
         "gates": dict(sorted(gates.items())),
+        "mean_spec_score": mean_score(rows, "spec_score"),
+        "mean_review_score": mean_score(rows, "review_score"),
+        "judge_cost_usd": round(sum(row.get("judge_cost_usd") or 0.0 for row in rows), 6),
     }
 
 
@@ -186,7 +211,12 @@ def summarize(rows: list[JSONDict], *, repeat: int, created_at: str | None = Non
         results = {}
         for group, items in groups.items():
             mine = [row for row in items if row["case"] == case_id]
-            results["/".join(group)] = {"passed": sum(1 for row in mine if row["passed"]), "runs": len(mine)}
+            results["/".join(group)] = {
+                "passed": sum(1 for row in mine if row["passed"]),
+                "runs": len(mine),
+                "spec_score": mean_score(mine, "spec_score"),
+                "review_score": mean_score(mine, "review_score"),
+            }
         by_case.append({"case": case_id, "results": results})
     return {
         "schema_version": 1,
@@ -201,6 +231,10 @@ def summarize(rows: list[JSONDict], *, repeat: int, created_at: str | None = Non
         "by_case": by_case,
         "runs": rows,
     }
+
+
+def score(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.2f}"
 
 
 def money(value: float, complete: bool) -> str:
@@ -230,6 +264,24 @@ def markdown(summary: JSONDict) -> str:
     for entry in summary["by_case"]:
         cells = [f"{value['passed']}/{value['runs']}" for value in entry["results"].values()]
         lines.append(f"| {entry['case']} | " + " | ".join(cells) + " |")
+    if any(
+        item["mean_spec_score"] is not None or item["mean_review_score"] is not None for item in summary["combinations"]
+    ):
+        lines += [
+            "",
+            "## Judge scores",
+            "",
+            "Mean scores from 1 to 5 under the rubrics in `evals/judges/`; n/a means the run left no "
+            "spec or review to judge.",
+            "",
+        ]
+        lines += ["| Case | " + " | ".join(f"{group} spec | {group} review" for group in groups) + " |"]
+        lines += ["|---" * (2 * len(groups) + 1) + "|"]
+        for entry in summary["by_case"]:
+            cells = [
+                f"{score(value['spec_score'])} | {score(value['review_score'])}" for value in entry["results"].values()
+            ]
+            lines.append(f"| {entry['case']} | " + " | ".join(cells) + " |")
     errors = [row for row in summary["runs"] if row["error"]]
     if errors:
         lines += ["", "## Runs that did not start", ""]

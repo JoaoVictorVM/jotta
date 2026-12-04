@@ -12,6 +12,7 @@ These evals measure how an agent performs real tasks with Jotta installed: wheth
 | `results/` | The versioned summaries of `jotta eval matrix`, one folder per date. |
 | `harness/` | The executable versions of the harness behavior cases, which run without an agent. |
 | `datasets/` | Labeled data for the parts of Jotta that classify text, such as the risk classifier. |
+| `judges/` | The rubrics a model uses to score the spec and the review of a run, and the examples scored by hand that calibrate it. |
 
 ## The tasks-api fixture
 
@@ -106,7 +107,7 @@ The runs happen one after the other, so a full matrix takes a while and costs wh
 
 The command writes two files to `results/<date>/`, or to `results/<date>-2/` when that date already has a summary:
 - `summary.json` holds:
-  - one entry per agent, model and profile, with the success rate, the total and mean cost, the mean time and tokens, the retries, the timeouts and the gates that fired;
+  - one entry per agent, model and profile, with the success rate, the total and mean cost, the mean time and tokens, the retries, the timeouts, the gates that fired and the judge's mean scores;
   - the result of each case per combination;
   - one compact row per run.
 - `summary.md` holds the same summary as tables.
@@ -120,6 +121,33 @@ Both files are meant to be committed. They keep no local path; the run folders w
 | Time | The agent's wall time in the container |
 | Retries | The checkpoints recorded for the case's task beyond the first |
 | Gates | `risk-elevation` when the risk raised the profile, `human-gate:<name>` when the run stopped on a listed gate, `budget` when the budget guard blocked it and `timeout` when the agent was stopped |
+| Spec and review | The judge's mean score from 1 to 5, when `--judge-model` is given and the run left a spec or a review |
+
+## Judging the spec and the review
+
+The verifiers check what the code does. They cannot tell whether the spec was a good plan or whether the review caught real problems. With `--judge-model`, `jotta eval run` and `jotta eval matrix` ask a model to score both against the rubrics in `judges/`:
+
+```bash
+jotta eval matrix --model claude-sonnet-5-5 --pricing prices.json --judge-model claude-opus-5-5
+```
+
+| Rubric | What the judge receives | Criteria, each from 1 to 5 |
+|---|---|---|
+| `judges/spec.md` | The case's request and expected behavior, and the `spec.md` of the task under `.planning/features/` | `completeness`, `testable-criteria`, `scope` |
+| `judges/review.md` | The same, the diff of the run without the harness folders, and the last review report in the agent's transcripts | `real-findings`, `coverage`, `actionability` |
+
+- **Score:** an artifact's score is the mean of its criteria. A run that left no spec or no review report has none, which is common for low-risk `lean` tasks, since they skip the independent review.
+- **Where the scores go:** `result.json` keeps each score with the judge's rationale and cost. `summary.json` adds the mean scores per combination and per case, and `summary.md` adds a table of them.
+- **How the judge runs:** through the agent command line of `--judge-agent`, which defaults to `claude`, in the same container as the agents, with read-only tools. It uses the same credentials as the agents.
+- **Cost:** each judged artifact is one more model call, and its cost goes in `judge_cost_usd`, separate from the agent's cost.
+
+`judges/calibration/` holds six examples scored by hand, three specs and three reviews, with the reason for each score in `labels.jsonl`. The review examples include a review with false positives and one that approves a flawed diff. `jotta eval calibrate` runs the judge on them and reports, per criterion, the mean absolute error against the human scores and the share within one point:
+
+```bash
+jotta eval calibrate --judge-model claude-opus-5-5
+```
+
+Calibrate a judge model before trusting its scores, and again when a rubric changes. When the judge disagrees with a human score, decide which one is wrong. Then sharpen the rubric's anchors or fix the label, and add the example that showed the gap.
 
 ## Running a task by hand
 

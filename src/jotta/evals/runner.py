@@ -3,7 +3,8 @@
 A run copies the case's fixture to a new folder, applies the reference solutions of the cases it depends on, installs
 Jotta and makes the first commit. The agent then runs unattended in a Docker container that sees only that folder
 and its own home, never this repository, its Git history or the reference solutions. Afterwards the verifiers judge
-the folder, the transcripts the agent left in its home give the token usage, and ``result.json`` records it all.
+the folder, the transcripts the agent left in its home give the token usage, an optional model judge scores the spec
+and the review, and ``result.json`` records it all.
 
 The run is local: the agent works with interaction ``autonomous`` and destination ``local``, so it must not commit,
 and the process verifiers check that.
@@ -234,10 +235,13 @@ def run_case(
     timeout: float,
     pricing: Path | None = None,
     command_for: Callable[[str, str, str], list[str]] = agent_command,
+    judge: Callable[[JSONDict, Path, Path], JSONDict] | None = None,
 ) -> JSONDict:
     """Run ``case`` once and return its result, which is also written to ``<output>/<run id>/result.json``.
 
     ``command_for(agent, model, prompt)`` builds the agent's command; tests replace it with a scripted agent.
+    ``judge(case, workspace, home)``, when given, scores the run's spec and review; ``jotta.evals.judge.judge_run`` is
+    the real one.
     """
     started = datetime.now(timezone.utc)
     slug = re.sub(r"[^a-z0-9.-]+", "-", f"{agent}-{model}-{profile}".lower())
@@ -275,6 +279,7 @@ def run_case(
         "verification": verification,
         "state": state,
         "usage": collect_usage(home, workspace),
+        "judge": judge(case, workspace, home) if judge is not None else None,
         "folder": str(folder),
     }
     write_json_atomic(folder / "result.json", result)

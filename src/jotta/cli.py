@@ -243,6 +243,10 @@ def _add_eval_command(subparsers: SubParsers) -> None:
     run_parser.add_argument("--timeout", type=float, default=1800.0, help="seconds before the agent is stopped")
     run_parser.add_argument("--pricing", help="a pricing.json with the model prices used to estimate the cost")
     run_parser.add_argument("--image", help="use this Docker image instead of building evals/docker/Dockerfile")
+    run_parser.add_argument("--judge-model", help="score the spec and the review with this model (default: no judge)")
+    run_parser.add_argument(
+        "--judge-agent", choices=["claude", "codex"], default="claude", help="the CLI the judge runs in"
+    )
     run_parser.set_defaults(handler=lambda args, _paths: evals.run(args), needs_project=False)
     matrix = sub.add_parser("matrix", help="Run the cases for each profile and model and write evals/results/<date>/.")
     matrix.add_argument("--model", action="append", required=True, help="a model to compare; repeatable")
@@ -261,6 +265,10 @@ def _add_eval_command(subparsers: SubParsers) -> None:
     matrix.add_argument("--timeout", type=float, default=1800.0, help="seconds before each agent run is stopped")
     matrix.add_argument("--pricing", help="a pricing.json with the model prices used to estimate the cost")
     matrix.add_argument("--image", help="use this Docker image instead of building evals/docker/Dockerfile")
+    matrix.add_argument("--judge-model", help="score the spec and the review with this model (default: no judge)")
+    matrix.add_argument(
+        "--judge-agent", choices=["claude", "codex"], default="claude", help="the CLI the judge runs in"
+    )
     matrix.set_defaults(handler=lambda args, _paths: evals.matrix(args), needs_project=False)
     harness = sub.add_parser("harness", help="Run the executable harness cases in evals/harness/ without an agent.")
     harness.add_argument("--case", action="append", help="run only this case number, such as 018; repeatable")
@@ -271,6 +279,14 @@ def _add_eval_command(subparsers: SubParsers) -> None:
     risk.add_argument("--evals", default="evals", help="the evals folder of a Jotta checkout (default: ./evals)")
     risk.add_argument("--markdown", action="store_true", help="print a markdown table instead of JSON")
     risk.set_defaults(handler=lambda args, _paths: evals.risk(args), needs_project=False)
+    calibrate = sub.add_parser("calibrate", help="Score the hand-labeled examples in evals/judges/calibration/.")
+    calibrate.add_argument("--judge-model", required=True, help="the model that judges, such as claude-sonnet-5-5")
+    calibrate.add_argument("--judge-agent", choices=["claude", "codex"], default="claude")
+    calibrate.add_argument("--example", action="append", help="score only this example id; repeatable")
+    calibrate.add_argument("--evals", default="evals", help="the evals folder of a Jotta checkout (default: ./evals)")
+    calibrate.add_argument("--output", help="folder for the judge's files (default: ~/.jotta/eval-runs)")
+    calibrate.add_argument("--image", help="use this Docker image instead of building evals/docker/Dockerfile")
+    calibrate.set_defaults(handler=lambda args, _paths: evals.calibrate(args), needs_project=False)
 
 
 def _add_adapter_command(subparsers: SubParsers) -> None:
