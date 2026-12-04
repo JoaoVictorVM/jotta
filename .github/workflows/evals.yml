@@ -1,0 +1,163 @@
+name: evals
+
+# Runs `jotta eval matrix` on GitHub. Each run needs the agent's credential as a repository secret and the model
+# prices in the EVALS_PRICING repository variable, since the cost limit is computed from them. The schedule runs
+# only when the EVALS_SCHEDULE repository variable is "true", with the settings from the EVALS_* variables.
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: Models to compare, separated by spaces
+        required: true
+        type: string
+      profiles:
+        description: Profiles to compare, separated by spaces
+        default: lean strict
+        type: string
+      cases:
+        description: Case ids to run, separated by spaces (empty runs every case)
+        default: ""
+        type: string
+      agent:
+        description: The agent CLI that runs the cases
+        default: claude
+        type: choice
+        options:
+          - claude
+          - codex
+      repeat:
+        description: Runs per case and combination
+        default: "1"
+        type: string
+      max_cost:
+        description: Dollars after which no new run starts
+        default: "10"
+        type: string
+      judge_model:
+        description: Model that scores the spec and the review (empty skips the judge)
+        default: ""
+        type: string
+      comment_on:
+        description: Issue or pull request number that gets the summary as a comment (empty skips the comment)
+        default: ""
+        type: string
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    if: github.event_name == 'workflow_dispatch' || vars.EVALS_SCHEDULE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      MODELS: ${{ inputs.models || vars.EVALS_MODELS }}
+      PROFILES: ${{ inputs.profiles || vars.EVALS_PROFILES || 'lean strict' }}
+      CASES: ${{ inputs.cases || vars.EVALS_CASES }}
+      AGENT: ${{ inputs.agent || vars.EVALS_AGENT || 'claude' }}
+      REPEAT: ${{ inputs.repeat || vars.EVALS_REPEAT || '1' }}
+      MAX_COST: ${{ inputs.max_cost || vars.EVALS_MAX_COST || '10' }}
+      JUDGE_MODEL: ${{ inputs.judge_model || vars.EVALS_JUDGE_MODEL }}
+      COMMENT_ON: ${{ inputs.comment_on || vars.EVALS_COMMENT_ON }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Jotta
+        run: python -m pip install .
+
+      - name: Write the model prices
+        env:
+          PRICING: ${{ vars.EVALS_PRICING }}
+        run: |
+          if [ -z "$PRICING" ]; then
+            echo "::error::Set the EVALS_PRICING repository variable to a pricing.json with the model prices."
+            exit 1
+          fi
+          printf '%s' "$PRICING" > "$RUNNER_TEMP/pricing.json"
+          python -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$RUNNER_TEMP/pricing.json"
+
+      - name: Check the credentials
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CODEX_API_KEY: ${{ secrets.CODEX_API_KEY }}
+        run: |
+          if [ "$AGENT" = codex ]; then
+            [ -n "$OPENAI_API_KEY$CODEX_API_KEY" ] || { echo "::error::Set the OPENAI_API_KEY or CODEX_API_KEY secret."; exit 1; }
+          else
+            [ -n "$ANTHROPIC_API_KEY$CLAUDE_CODE_OAUTH_TOKEN" ] || { echo "::error::Set the ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN secret."; exit 1; }
+          fi
+          if [ -n "$COMMENT_ON" ] && ! [[ "$COMMENT_ON" =~ ^[0-9]+$ ]]; then
+            echo "::error::comment_on must be an issue or pull request number."
+            exit 1
+          fi
+
+      - name: Run the matrix
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CODEX_API_KEY: ${{ secrets.CODEX_API_KEY }}
+        run: |
+          args=(eval matrix --agent "$AGENT" --repeat "$REPEAT" --max-cost "$MAX_COST")
+          args+=(--pricing "$RUNNER_TEMP/pricing.json" --output "$RUNNER_TEMP/eval-runs" --results "$RUNNER_TEMP/eval-results")
+          read -ra models <<< "${MODELS//,/ }"
+          if [ "${#models[@]}" -eq 0 ]; then
+            echo "::error::Give at least one model, or set the EVALS_MODELS repository variable."
+            exit 1
+          fi
+          for model in "${models[@]}"; do args+=(--model "$model"); done
+          read -ra profiles <<< "${PROFILES//,/ }"
+          for profile in "${profiles[@]}"; do args+=(--profile "$profile"); done
+          read -ra cases <<< "${CASES//,/ }"
+          for case in "${cases[@]}"; do args+=(--case "$case"); done
+          if [ -n "$JUDGE_MODEL" ]; then args+=(--judge-model "$JUDGE_MODEL" --judge-agent "$AGENT"); fi
+          jotta "${args[@]}"
+
+      - name: Publish the summary
+        id: summary
+        if: always()
+        run: |
+          folder=$(find "$RUNNER_TEMP/eval-results" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -n 1)
+          if [ -z "$folder" ]; then
+            echo "The matrix wrote no summary." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cat "$folder/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "folder=$folder" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the summary
+        if: always() && steps.summary.outputs.folder != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-summary-${{ github.run_id }}
+          path: ${{ steps.summary.outputs.folder }}
+
+      - name: Comment the summary
+        if: always() && steps.summary.outputs.folder != '' && env.COMMENT_ON != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOLDER: ${{ steps.summary.outputs.folder }}
+        run: |
+          body="$RUNNER_TEMP/comment.md"
+          cat "$FOLDER/summary.md" > "$body"
+          printf '\n[Workflow run](%s/%s/actions/runs/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$body"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$COMMENT_ON/comments" -F "body=@$body" > /dev/null
