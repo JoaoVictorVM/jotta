@@ -7,6 +7,10 @@ A matrix run calls ``run_case`` once per case, model, profile and repetition. Th
   that fired and the judge's mean scores, the result of each case, and one compact row per run;
 - ``summary.md`` holds the same summary as Markdown tables.
 
+With a cost limit, the matrix starts no new run once the runs so far have cost that much. The check happens between
+runs, so the last run can take the total past the limit. A run that used a model without a price also stops the
+matrix, since its cost is unknown.
+
 The files keep no local path, so they can be published. The run folders with the workspaces and transcripts stay
 where ``jotta eval run`` writes them.
 """
@@ -43,8 +47,13 @@ def run_matrix(
     run: RunCase = run_case,
     progress: Callable[[str], None] | None = None,
     judge: Callable[[JSONDict, Path, Path], JSONDict] | None = None,
+    max_cost: float | None = None,
 ) -> list[JSONDict]:
-    """One compact row per run, in the order the runs happened. A run that cannot start becomes a failed row."""
+    """One compact row per run, in the order the runs happened. A run that cannot start becomes a failed row.
+
+    With ``max_cost``, no run starts once the agents and the judge have cost that much in dollars, or once a run used
+    a model without a price.
+    """
     plan = [
         (case, model, profile, repetition)
         for model in models
@@ -52,8 +61,13 @@ def run_matrix(
         for case in selected
         for repetition in range(1, repeat + 1)
     ]
-    rows = []
+    rows: list[JSONDict] = []
     for index, (case, model, profile, repetition) in enumerate(plan, start=1):
+        reason = stop_reason(rows, max_cost)
+        if reason is not None:
+            if progress is not None:
+                progress(stop_message(reason, max_cost, len(rows), len(plan)))
+            break
         try:
             result = run(
                 case,
@@ -79,6 +93,33 @@ def run_matrix(
                 f"{outcome} ({row['duration_seconds']:.0f} s)"
             )
     return rows
+
+
+def planned_runs(*, selected: int, models: int, profiles: int, repeat: int) -> int:
+    return selected * models * profiles * repeat
+
+
+def spent(rows: list[JSONDict]) -> float:
+    """What the runs in ``rows`` cost in dollars: the agents' estimate plus the judge."""
+    return sum(float(row["estimated_cost_usd"]) + float(row.get("judge_cost_usd") or 0.0) for row in rows)
+
+
+def stop_reason(rows: list[JSONDict], max_cost: float | None) -> str | None:
+    """Why the cost limit stops the matrix after ``rows``: ``unpriced-model``, ``cost-limit`` or ``None``."""
+    if max_cost is None:
+        return None
+    if any(row["unpriced_messages"] for row in rows):
+        return "unpriced-model"
+    return "cost-limit" if spent(rows) >= max_cost else None
+
+
+def stop_message(reason: str, max_cost: float | None, done: int, planned: int) -> str:
+    if reason == "unpriced-model":
+        return (
+            f"stopped after {done} of {planned} runs: a model has no price, "
+            f"so the cost limit of ${max_cost or 0:.2f} cannot be enforced"
+        )
+    return f"stopped after {done} of {planned} runs: the cost limit of ${max_cost or 0:.2f} was reached"
 
 
 def judged(result: JSONDict, artifact: str, key: str) -> float | None:
@@ -198,8 +239,19 @@ def key(row: JSONDict) -> tuple[str, str, str]:
     return row["agent"], row["model"], row["profile"]
 
 
-def summarize(rows: list[JSONDict], *, repeat: int, created_at: str | None = None) -> JSONDict:
-    """The matrix summary: one entry per combination, the result of each case and the runs."""
+def summarize(
+    rows: list[JSONDict],
+    *,
+    repeat: int,
+    created_at: str | None = None,
+    planned: int | None = None,
+    max_cost: float | None = None,
+) -> JSONDict:
+    """The matrix summary: one entry per combination, the result of each case and the runs.
+
+    ``planned`` is how many runs the matrix had to do; fewer rows than that means the cost limit stopped it, and
+    ``stopped`` says why.
+    """
     if not rows:
         raise CaseError("the matrix ran nothing")
     groups: dict[tuple[str, str, str], list[JSONDict]] = {}
@@ -223,6 +275,10 @@ def summarize(rows: list[JSONDict], *, repeat: int, created_at: str | None = Non
         "created_at": created_at or datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "jotta_version": __version__,
         "repeat": repeat,
+        "planned_runs": planned if planned is not None else len(rows),
+        "max_cost_usd": max_cost,
+        "total_cost_usd": round(spent(rows), 6),
+        "stopped": stop_reason(rows, max_cost) if planned is not None and len(rows) < planned else None,
         "agents": sorted({row["agent"] for row in rows}),
         "models": list(dict.fromkeys(row["model"] for row in rows)),
         "profiles": list(dict.fromkeys(row["profile"] for row in rows)),
@@ -249,6 +305,13 @@ def markdown(summary: JSONDict) -> str:
         f"Jotta {summary['jotta_version']}, {len(summary['cases'])} cases, {summary['repeat']} run(s) per case "
         "and combination. Costs are estimates from the agents' transcripts and the given prices.",
         "",
+    ]
+    if summary.get("stopped"):
+        message = stop_message(
+            summary["stopped"], summary["max_cost_usd"], len(summary["runs"]), summary["planned_runs"]
+        )
+        lines += [f"The matrix {message}. The runs cost ${summary['total_cost_usd']:.4f}.", ""]
+    lines += [
         "| Agent | Model | Profile | Passed | Success | Mean cost | Mean time | Mean tokens | Retries | Gates |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
