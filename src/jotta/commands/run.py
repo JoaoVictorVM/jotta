@@ -24,7 +24,9 @@ from jotta.core.state import (
     print_json,
     write_json_atomic,
 )
+from jotta.hooks.policy import load_gates
 from jotta.isolation.orca import OrcaError, cleanup, create_worktree
+from jotta.quality import freshness
 from jotta.routing import router
 from jotta.telemetry import measure, otel
 from jotta.telemetry.usage import close_period, open_period
@@ -46,6 +48,12 @@ ROLE_STAGES = {
 }
 BUDGET_SCOPES = {"product": "run", "next-wave": "wave"}
 RECOVERABLE_ERRORS = (OSError, ValueError, KeyError)
+CONTINUING_STATUSES = {"preparing", "running", "blocked"}
+
+
+def starts_new_task(run: JSONDict, task_id: str) -> bool:
+    """Whether preparing ``task_id`` begins new work, rather than another role or a retry of the current task."""
+    return run.get("current_task") != task_id or run.get("status") not in CONTINUING_STATUSES
 
 
 def _invalid(error: str) -> int:
@@ -122,6 +130,12 @@ def prepare(paths: ProjectPaths, args: argparse.Namespace) -> int:
             return 1
 
     task = feature or {"id": args.task, "name": args.task}
+    smoke: JSONDict | None = None
+    if starts_new_task(load_json(paths.run, default_run()), str(task["id"])):
+        smoke = freshness.smoke_gate(paths, load_gates(paths, None))
+        if smoke["status"] in freshness.BLOCKING:
+            print_json({"status": "blocked", "task": task["id"], "smoke": smoke})
+            return 1
     packet: JSONDict = {
         "schema_version": 1,
         "task": task,
@@ -132,6 +146,7 @@ def prepare(paths: ProjectPaths, args: argparse.Namespace) -> int:
         "effective_profile": effective_profile,
         "risk": risk,
         "budget": budget,
+        "smoke": smoke,
         "model_route": model_route,
         "control_root": str(paths.root),
         "prd_excerpt": excerpt,
@@ -229,6 +244,7 @@ def prepare(paths: ProjectPaths, args: argparse.Namespace) -> int:
             "profile": effective_profile,
             "risk": risk,
             "budget": budget,
+            "smoke": smoke,
             "model_route": model_route,
             "requires_worktree": requires_worktree,
             "workers": run["workers"],

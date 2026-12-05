@@ -21,9 +21,12 @@ FIXABLE = f"{PYTHON} -c \"import pathlib, sys; sys.exit(0 if pathlib.Path('fixed
 
 
 def active(folder: Path, *smoke: str) -> Project:
+    """A task prepared on a verified project, whose smoke profile then becomes ``smoke``."""
     project = Project.create(folder, PRD)
-    project.gates(smoke=list(smoke))
+    project.gates(smoke=[PASSING])
+    project.expect(0, "quality", "smoke")
     project.expect(0, "prepare", "F01")
+    project.gates(smoke=list(smoke))
     return project
 
 

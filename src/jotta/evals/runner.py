@@ -92,8 +92,9 @@ def envelope(case: JSONDict, profile: str) -> str:
     how = f"`jotta prepare {task}`" if case["workflow"] == "product" else f"`jotta prepare {task} --scope change`"
     return (
         f"{case['prompt'].rstrip()}\n\n"
-        "This repository has the Jotta harness installed. Follow AGENTS.md and run the task through Jotta, starting "
-        f"with {how} using `--profile {profile} --interaction autonomous --destination local`. "
+        "This repository has the Jotta harness installed. Follow AGENTS.md and run the task through Jotta: verify the "
+        f"project as its session start asks, then run {how} with "
+        f"`--profile {profile} --interaction autonomous --destination local`. "
         "Nobody will answer questions during this run: decide on your own within the harness rules, and when a human "
         "gate applies, record it in the run state and stop.\n"
     )
