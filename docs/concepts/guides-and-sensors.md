@@ -32,6 +32,7 @@ The harness controls an agent in two directions. Guides act before the agent wor
 | `jotta hook pre-tool-use` | Force pushes, hard resets, branch protection bypasses, secret reads and deletions outside the project, before the tool runs; see [hooks](./hooks.md) |
 | `jotta hook post-tool-use` | The `smoke` profile after a code edit, debounced, with the compact receipt fed back to the agent on failure |
 | `jotta hook stop` | An active task's quality receipt before the agent ends its turn |
+| `jotta prepare` | A new task only after a green, current smoke receipt; see [green smoke before a new task](./hooks.md#green-smoke-before-a-new-task) |
 | `jotta session start` and `jotta hook session-start` | The init script and the `smoke` profile at the start of a session, with the progress and the recent commits; a red project is fixed first |
 
 `.jotta/sensors/computational/pre-commit-config.example.yaml` shows how to run the staged and text gates as pre-commit hooks.
