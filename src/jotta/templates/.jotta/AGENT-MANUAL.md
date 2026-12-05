@@ -15,6 +15,14 @@ Resolve `scope`, `interaction`, `destination` and `profile`.
 
 Read only the selected workflow, skill entrypoint, profile references and current task context.
 
+## Session start
+
+Every session starts from a verified state. When the `SessionStart` hook is active, its report is already in your context; otherwise run `jotta session start --format markdown` before anything else. It runs `.jotta/init.sh` (or `.jotta/init.ps1` on Windows) to install the dependencies, runs the `smoke` quality profile, and reports the task progress, the current run and the recent commits.
+
+- `red`: the init script or the smoke failed. Fixing the project is the first task. Do not prepare or implement a new task on top of the failure.
+- `unverified`: the smoke profile has no commands. Tell the user and configure it before relying on the project state.
+- `green`: continue from the progress and the recent commits instead of exploring the repository again.
+
 ## Runtime cycle
 
 1. Run `jotta doctor` once at the start.
