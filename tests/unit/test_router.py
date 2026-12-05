@@ -99,3 +99,43 @@ def changed(routing: JSONDict, path: list[str], value: Any) -> JSONDict:
 def test_validate_reports_each_problem(routing: JSONDict, path: list[str], value: Any, expected: str) -> None:
     errors = router.validate(changed(routing, path, value))
     assert any(expected in error for error in errors), errors
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "expected"),
+    [
+        (["model_basis"], "because", "model_basis: basis must be an object"),
+        (["model_basis", "reason"], " ", "model_basis: basis.reason must be"),
+        (["model_basis", "evidence"], 3, "model_basis: basis.evidence must be"),
+        (["task_routes", "final-qa", "basis"], {"reason": "ok", "evidence": ["a"]}, "final-qa: basis.evidence"),
+    ],
+)
+def test_validate_reports_a_malformed_basis(routing: JSONDict, path: list[str], value: Any, expected: str) -> None:
+    errors = router.validate(changed(routing, path, value))
+    assert any(expected in error for error in errors), errors
+
+
+def test_template_documents_why_every_route_inherits(routing: JSONDict) -> None:
+    assert all(route["preferred_model"] is None for route in routing["task_routes"].values())
+    assert routing["model_basis"]["reason"]
+    assert router.warnings(routing) == []
+
+
+def test_routes_without_a_basis_are_named_in_one_warning(routing: JSONDict) -> None:
+    del routing["model_basis"]
+    [warning] = router.warnings(routing)
+    assert warning.startswith("no basis for the preferred model of prd-writer, spec-writer,")
+    assert warning.endswith("; record why in basis or model_basis")
+
+
+def test_a_pinned_model_needs_a_basis_of_its_own(routing: JSONDict) -> None:
+    routing["task_routes"]["final-qa"]["preferred_model"] = "model-pinned"
+    assert router.warnings(routing) == [
+        "no basis for the preferred model of final-qa; record why in basis or model_basis"
+    ]
+    routing["task_routes"]["final-qa"]["basis"] = {
+        "reason": "best success rate for its cost in review",
+        "evidence": "evals/results/2026-12-05/summary.json",
+    }
+    assert router.validate(routing) == []
+    assert router.warnings(routing) == []
