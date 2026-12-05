@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 
 from jotta.adapters.common import (
+    SESSION_TIMEOUT,
     AdapterPlan,
     HookSpec,
     first_paragraph,
@@ -35,6 +36,11 @@ HOOKS: HookSpec = {
     "PreToolUse": {"matcher": "Bash|apply_patch", "command": "jotta hook pre-tool-use --agent codex"},
     "PostToolUse": {"matcher": "apply_patch", "command": "jotta hook post-tool-use --agent codex"},
     "Stop": {"matcher": None, "command": "jotta hook stop --agent codex"},
+    "SessionStart": {
+        "matcher": "startup",
+        "command": "jotta hook session-start --agent codex",
+        "timeout": SESSION_TIMEOUT,
+    },
 }
 READ_ONLY_ROLES = {"reviewer", "qa-reviewer"}
 READ_ONLY_RULE = (

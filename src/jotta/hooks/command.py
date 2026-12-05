@@ -8,6 +8,9 @@ Each event handler decides to allow, warn or block. ``render`` turns that answer
   permission decision, ``PostToolUse`` and ``Stop`` block with ``"decision": "block"``, whose reason Codex feeds
   back to the agent.
 
+``SessionStart`` never blocks: it runs ``jotta session start`` and answers both agents with the report as
+``additionalContext``, so the agent begins knowing whether the project is verified.
+
 Any other exit code reports a hook error without blocking.
 """
 
@@ -20,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
+from jotta.commands import session as session_command
 from jotta.core.paths import ProjectNotFoundError, ProjectPaths, find_root
 from jotta.core.state import JSONDict, now
 from jotta.hooks import completion, policy, scope, smoke
@@ -29,7 +33,7 @@ from jotta.hooks.payload import expand
 EXIT_ALLOW = 0
 EXIT_ERROR = 1
 EXIT_BLOCK = 2
-EVENTS = ("pre-tool-use", "post-tool-use", "stop")
+EVENTS = ("pre-tool-use", "post-tool-use", "stop", "session-start")
 AGENTS = ("claude", "codex")
 LOG_NAME = "hooks.jsonl"
 MAX_LOGGED_CHARS = 500
@@ -165,6 +169,18 @@ def pre_tool_use(payload: JSONDict, root: Path, paths: ProjectPaths | None) -> A
     return warning or pinned or ALLOW
 
 
+def session_start(paths: ProjectPaths | None) -> int:
+    """Verify the project and hand the report to the agent as context; a red project is reported, not blocked."""
+    if paths is None:
+        return EXIT_ALLOW
+    report, _ = session_command.start(paths)
+    output = {
+        "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": session_command.context(report)}
+    }
+    print(json.dumps(output, ensure_ascii=False))
+    return EXIT_ALLOW
+
+
 def render(answer: Answer, event: str, agent: str) -> int:
     """Write ``answer`` in the protocol of ``agent`` and return the exit code."""
     if answer.action == "warn":
@@ -202,6 +218,8 @@ def handle(event: str, stream: TextIO, explicit_root: str | None = None, agent: 
         return EXIT_ERROR
     root, paths = project_root(payload, explicit_root)
     try:
+        if event == "session-start":
+            return session_start(paths)
         if event == "post-tool-use":
             answer = post_tool_use(payload, paths)
         elif event == "stop":

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from jotta import __version__
 from jotta.adapters.permissions import PROFILES
 from jotta.budget import guard
-from jotta.commands import adapter, doctor, evals, gates, install, run, scope, status, tasks, usage
+from jotta.commands import adapter, doctor, evals, gates, install, run, scope, session, status, tasks, usage
 from jotta.core.paths import ProjectNotFoundError, ProjectPaths, find_root
 from jotta.hooks import command as hook_command
 from jotta.isolation import orca
@@ -209,6 +209,18 @@ def _add_scope_commands(subparsers: SubParsers) -> None:
     allow.add_argument("--reason", required=True)
 
 
+def _add_session_command(subparsers: SubParsers) -> None:
+    session_parser = subparsers.add_parser("session", help="Start a session from a verified project state.")
+    session_parser.set_defaults(handler=lambda args, paths: session.run(paths, args))
+    sub = session_parser.add_subparsers(dest="session_command", required=True, metavar="<session-command>")
+    start = sub.add_parser("start", help="Run the init script and the smoke profile, and read the progress and log.")
+    start.add_argument("--skip-init", action="store_true", help="do not run the init script")
+    start.add_argument(
+        "--timeout", type=float, default=session.INIT_TIMEOUT, help="seconds before the init script is stopped"
+    )
+    start.add_argument("--format", choices=["json", "markdown"], default="json")
+
+
 def _add_usage_command(subparsers: SubParsers) -> None:
     usage_parser = subparsers.add_parser(
         "usage", help="Measure tokens and cost from the local Claude Code and Codex session transcripts."
@@ -326,6 +338,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_quality_command(subparsers)
     _add_orca_commands(subparsers)
     _add_scope_commands(subparsers)
+    _add_session_command(subparsers)
     _add_adapter_command(subparsers)
     _add_usage_command(subparsers)
     _add_eval_command(subparsers)
