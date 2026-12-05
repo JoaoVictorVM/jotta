@@ -82,7 +82,9 @@ jotta models validate
 jotta models resolve --task spec-writer --provider anthropic
 ```
 
-A `null` value means the harness inherits the platform's model. If the platform does not allow choosing a model per agent, the route is only a declared preference. The orchestrator records the model it actually used and never claims to have applied a route without evidence.
+A `null` value means the harness inherits the platform's model.
+
+Record why each route has its model. `model_basis` explains the routes whose `preferred_model` is `null`. A route with a pinned `preferred_model` needs its own `basis`, with a `reason` and an `evidence` path or URL, such as the eval summary that showed the model has the best result for its cost. `jotta models validate` and `jotta doctor` warn about a route without one. If the platform does not allow choosing a model per agent, the route is only a declared preference. The orchestrator records the model it actually used and never claims to have applied a route without evidence.
 
 A cheaper model does not lower the skill's requirements, validations or human gates. If the observed quality drops, change the route, not the skill's contract.
 
