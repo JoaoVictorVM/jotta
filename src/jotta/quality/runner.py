@@ -8,6 +8,7 @@ import subprocess
 import time
 from datetime import datetime, timezone
 
+from jotta.core.git import tree_fingerprint
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, load_json, print_json
 
@@ -88,6 +89,9 @@ def execute_profile(
             "status": "passed" if final_code == 0 else "failed",
             "profile": profile,
             "duration_seconds": round(sum(item["duration_seconds"] for item in receipts), 2),
+            # The files as the commands left them, caches and formatter output included, so a later prepare can
+            # tell whether anything changed since this check.
+            "tree": tree_fingerprint(paths.root),
             "commands": receipts,
         }
 
