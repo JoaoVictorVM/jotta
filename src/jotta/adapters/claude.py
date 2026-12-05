@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 
 from jotta.adapters.common import (
+    SESSION_TIMEOUT,
     AdapterPlan,
     HookSpec,
     SettingsError,
@@ -47,6 +48,7 @@ HOOKS: HookSpec = {
     },
     "PostToolUse": {"matcher": "Edit|MultiEdit|Write|NotebookEdit", "command": "jotta hook post-tool-use"},
     "Stop": {"matcher": None, "command": "jotta hook stop"},
+    "SessionStart": {"matcher": "startup|clear", "command": "jotta hook session-start", "timeout": SESSION_TIMEOUT},
 }
 READ_ONLY_TOOLS = "Read, Grep, Glob"
 AGENT_TOOLS = {

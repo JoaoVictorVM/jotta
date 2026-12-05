@@ -14,6 +14,7 @@ HOOK_COMMANDS = {
     "PreToolUse": "jotta hook pre-tool-use",
     "PostToolUse": "jotta hook post-tool-use",
     "Stop": "jotta hook stop",
+    "SessionStart": "jotta hook session-start",
 }
 
 
@@ -40,6 +41,12 @@ def test_the_adapter_wires_hooks_agents_and_skills(project: Path, capsys: pytest
         assert commands(data, event) == [command]
     assert data["hooks"]["PreToolUse"][0]["matcher"].startswith("Bash|Read|")
     assert "matcher" not in data["hooks"]["Stop"][0]
+    assert data["hooks"]["SessionStart"] == [
+        {
+            "matcher": "startup|clear",
+            "hooks": [{"type": "command", "command": "jotta hook session-start", "timeout": 900}],
+        }
+    ]
 
     agents = {path.stem for path in (project / ".claude" / "agents").glob("*.md")}
     assert agents == {path.stem for path in (project / ".jotta" / "agents").glob("*.md")}
@@ -91,7 +98,8 @@ def test_existing_settings_are_merged_without_losing_anything(
     adapt(project, capsys)
     data = settings(project)
     assert data["permissions"]["allow"][:2] == ["Bash(npm test)", "Bash(git status *)"]
-    assert data["hooks"]["SessionStart"] == session_start
+    assert data["hooks"]["SessionStart"][0] == session_start[0]
+    assert commands(data, "SessionStart") == ["echo hi", "jotta hook session-start"]
     assert commands(data, "PreToolUse") == ["./scripts/audit.sh", "jotta hook pre-tool-use"]
 
 
@@ -143,7 +151,7 @@ def test_dry_run_writes_nothing(project: Path, capsys: pytest.CaptureFixture[str
 
 def test_doctor_warns_until_the_hooks_are_configured(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(project), "doctor"]) == 0
-    assert "Claude Code hooks not configured (PreToolUse, PostToolUse, Stop)" in capsys.readouterr().out
+    assert "Claude Code hooks not configured (PreToolUse, PostToolUse, Stop, SessionStart)" in capsys.readouterr().out
     adapt(project, capsys)
     assert main(["--root", str(project), "doctor"]) == 0
     assert "Claude Code hooks" not in capsys.readouterr().out

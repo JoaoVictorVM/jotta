@@ -61,6 +61,12 @@ def test_the_adapter_writes_hooks_config_agents_and_skills(project: Path, capsys
     ]
     assert hooks["PostToolUse"][0]["matcher"] == "apply_patch"
     assert hooks["Stop"] == [{"hooks": [{"type": "command", "command": "jotta hook stop --agent codex"}]}]
+    assert hooks["SessionStart"] == [
+        {
+            "matcher": "startup",
+            "hooks": [{"type": "command", "command": "jotta hook session-start --agent codex", "timeout": 900}],
+        }
+    ]
     config = (project / ".codex" / "config.toml").read_text(encoding="utf-8")
     assert 'approval_policy = "on-request"' in config
     assert 'sandbox_mode = "workspace-write"' in config
@@ -122,7 +128,7 @@ def test_doctor_checks_codex_hooks_only_in_a_codex_project(project: Path, capsys
     assert "Codex hooks" not in capsys.readouterr().out
     (project / ".codex").mkdir()
     main(["--root", str(project), "doctor"])
-    assert "Codex hooks not configured (PreToolUse, PostToolUse, Stop)" in capsys.readouterr().out
+    assert "Codex hooks not configured (PreToolUse, PostToolUse, Stop, SessionStart)" in capsys.readouterr().out
     adapt(project, capsys)
     main(["--root", str(project), "doctor"])
     assert "Codex hooks" not in capsys.readouterr().out
