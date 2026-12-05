@@ -27,7 +27,7 @@ Every session starts from a verified state. When the `SessionStart` hook is acti
 
 1. Run `jotta doctor` once at the start.
 2. Select a dependency-ready task.
-3. Run `jotta prepare` to apply the budget and risk gates, create a compact packet and ensure required isolation.
+3. Run `jotta prepare` to apply the budget, risk and smoke gates, create a compact packet and ensure required isolation. A new task waits while the last smoke receipt is `red`, `stale` or `missing`: fix the project and run `jotta quality smoke` first, and never disable the check or delete receipts to get past it.
 4. Execute the selected skill and profile.
 5. Run compact computational quality before semantic review.
 6. Run `jotta checkpoint` after a feature. Keep the active delivery worktree in lean.
