@@ -107,6 +107,20 @@ The hook never blocks. It hands the report to the agent as `additionalContext`, 
 
 In Claude Code the hook runs on `startup` and `clear`; in Codex, on `startup`. Its timeout is 900 seconds, since the init script may install dependencies, and the script itself is stopped after 600 seconds. Run `jotta session start` by hand in an agent without hooks; `--format markdown` prints the same text the hook gives the agent, and `--skip-init` runs only the checks.
 
+### Green smoke before a new task
+
+`jotta prepare` checks the newest receipt of `smoke`, or of a stronger profile, before it starts a new task. Preparing the task already in progress, for another role or a retry, is not checked.
+
+| Smoke | When | A new task |
+|---|---|---|
+| `green` | The receipt passed, ran the commands the pinned gates have now, checked the same files and is recent | Starts |
+| `red` | The receipt failed | Waits |
+| `stale` | The commands differ, the files changed, or the receipt is older than `smoke_max_age_minutes` | Waits |
+| `missing` | There is no receipt | Waits |
+| `unverified` | The smoke profile has no commands | Starts, reported in the packet |
+
+Each receipt records the Git tree of the working tree as the commands left it, untracked files included and the harness folders left out, so committing the checked files keeps the receipt valid while any other change makes it stale. Outside Git, an edit recorded by the `PostToolUse` hook after the receipt makes it stale. A blocked `prepare` exits with code 1 and tells the agent to run `jotta session start` or `jotta quality smoke`. The `prepare` section of `gates.json` sets the age, 240 minutes by default (`null` keeps any age), and `require_green_smoke: false` turns the check off.
+
 ### Init scripts
 
 `jotta install` and `jotta detect-stack` write the two scripts from the detected stack:

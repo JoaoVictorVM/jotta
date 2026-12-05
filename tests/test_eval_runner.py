@@ -43,6 +43,7 @@ from pathlib import Path
 task, scope, patch, profile = sys.argv[1:5]
 jotta = [sys.executable, "-m", "jotta"]
 args = ["--profile", profile, "--interaction", "autonomous", "--destination", "local"]
+subprocess.run([*jotta, "session", "start", "--skip-init"], check=True)
 subprocess.run([*jotta, "prepare", task, *args, *(["--scope", "change"] if scope == "change" else [])], check=True)
 subprocess.run(["git", "apply", "--whitespace=nowarn", patch], check=True)
 if scope == "change":

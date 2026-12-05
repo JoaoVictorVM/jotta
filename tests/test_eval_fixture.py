@@ -91,6 +91,9 @@ def test_the_tasks_can_be_run_with_jotta_installed(tmp_path: Path, capsys: pytes
     gates = json.loads((project / ".jotta" / "sensors" / "computational" / "gates.json").read_text(encoding="utf-8"))
     assert "python -m pytest -q" in gates["profiles"]["feature"]
 
+    assert main([*root, "prepare", "F04"]) == 1
+    assert '"status": "missing"' in capsys.readouterr().out
+    assert main([*root, "quality", "smoke"]) == 0
     assert main([*root, "prepare", "F04"]) == 0
     packet = json.loads((project / ".jotta" / "runtime" / "context" / "f04-implementer.json").read_text("utf-8"))
     assert packet["risk"]["level"] == "high"

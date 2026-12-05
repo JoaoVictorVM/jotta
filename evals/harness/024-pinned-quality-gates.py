@@ -25,7 +25,10 @@ def committed(folder: Path) -> Project:
     project.gates(smoke=[LINT])
     project.git("add", "--force", GATES)
     project.git("commit", "-qm", "chore: fixa o smoke")
+    project.write("fixed", "")
+    project.expect(0, "quality", "smoke")
     project.expect(0, "prepare", "F01")
+    (project.root / "fixed").unlink()
     return project
 
 

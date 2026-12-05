@@ -91,6 +91,8 @@ def installed(tmp_path: Path) -> tuple[Path, list[str]]:
     shutil.copyfile(project / "PRD.md", project / ".planning" / "PRD.md")
     root = ["--root", str(project)]
     assert jotta([*root, "sync-tasks"]) == 0
+    # The project is verified as a session start would, so `prepare` accepts a new task.
+    assert jotta([*root, "quality", "smoke"]) == 0
     return project, root
 
 

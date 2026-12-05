@@ -17,11 +17,16 @@
     },
     "max_consecutive_blocks": 3
   },
+  "prepare": {
+    "require_green_smoke": true,
+    "smoke_max_age_minutes": 240
+  },
   "notes": {
     "smoke": "Fast build, typecheck, lint or targeted test commands for each lean feature.",
     "feature": "Feature or wave integration commands.",
     "full": "Complete product validation commands. Add project commands as strings.",
     "post_edit": "Profile the PostToolUse hook runs after a code edit, at most once per debounce window.",
+    "prepare": "jotta prepare refuses a new task while the last smoke receipt failed, is missing, ran other commands, checked other files or is older than smoke_max_age_minutes (null keeps any age). An empty smoke profile is reported as unverified and does not block.",
     "completion": "Profile each run profile must pass before the Stop hook lets the agent end an active task. A stronger profile also counts; null disables the check.",
     "detected": "Written by jotta install and jotta detect-stack: the recognized stacks and the last suggested commands. A profile still equal to its suggestion is refreshed; an edited profile is kept."
   }

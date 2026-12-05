@@ -26,7 +26,12 @@ PRD = """# PRD
 
 @pytest.fixture
 def task(project: Path) -> Path:
+    """A project with one task. These tests are about the Stop hook, so ``prepare`` does not require a green smoke."""
     (project / ".planning" / "PRD.md").write_text(PRD, encoding="utf-8")
+    gates = project / ".jotta" / "sensors" / "computational" / "gates.json"
+    data = json.loads(gates.read_text(encoding="utf-8"))
+    data["prepare"] = {"require_green_smoke": False}
+    gates.write_text(json.dumps(data), encoding="utf-8")
     return project
 
 

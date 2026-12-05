@@ -91,6 +91,7 @@ def test_a_receipt_from_edited_gates_does_not_release_the_stop(
 ) -> None:
     set_smoke(repo, [PASSING])
     commit_gates(repo)
+    assert main(["--root", str(repo), "quality", "smoke"]) == 0
     assert main(["--root", str(repo), "prepare", "F03", "--profile", "lean"]) == 0
     set_smoke(repo, [])
     main(["--root", str(repo), "quality", "smoke"])
