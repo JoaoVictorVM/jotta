@@ -2,6 +2,10 @@
   "schema_version": 2,
   "default_provider": "platform",
   "unavailable_behavior": "inherit",
+  "model_basis": {
+    "reason": "Jotta ships no model IDs. The platform decides which models exist, and a route's preferred model applies to every provider. No eval result yet compares models per tier, so each route inherits the platform model. Pin a model only after a jotta eval matrix run shows it has the best result for its cost, and link that summary in evidence.",
+    "evidence": null
+  },
   "tiers": {
     "efficient": {"purpose": "documents and low-risk classification", "fallback_tier": "balanced"},
     "balanced": {"purpose": "orchestration and ordinary implementation", "fallback_tier": "strong"},

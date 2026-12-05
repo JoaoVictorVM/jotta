@@ -104,6 +104,23 @@ The estimates recorded with `jotta budget record` or the `--input-tokens` and `-
 
 Each task has a tier and an optional preferred model, and each provider maps tiers to exact model IDs.
 
+### Why a route has its model
+
+Every route records why it has its preferred model, so a model choice is never a guess nobody can trace:
+
+- `model_basis` explains the routes whose `preferred_model` is `null`. The template ships every route with `null` and says why: Jotta ships no model IDs, a route's preferred model applies to every provider, and no eval result compares models per tier yet.
+- A route with a pinned `preferred_model` needs its own `basis`, with a `reason` and an `evidence` path or URL, usually the `summary.json` of a `jotta eval matrix` run that showed the model has the best result for its cost.
+
+```json
+"final-qa": {
+  "tier": "review",
+  "preferred_model": "EXACT_MODEL_ID",
+  "basis": {"reason": "best success rate for its cost in strict runs", "evidence": "evals/results/<date>/summary.json"}
+}
+```
+
+`jotta models validate` and `jotta doctor` warn about routes without a basis. A malformed `basis` is an error.
+
 ### Resolution
 
 1. A preferred model for the task wins.

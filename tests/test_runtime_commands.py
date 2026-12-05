@@ -139,3 +139,19 @@ def test_a_neighbor_feature_does_not_raise_the_risk(project: Path, capsys: pytes
     packet = json.loads((project / str(prepared["context_packet"])).read_text(encoding="utf-8"))
     assert packet["risk"] == {"level": "normal", "reasons": []}
     assert "OAuth" not in packet["prd_excerpt"]
+
+
+def test_models_validate_and_doctor_warn_about_a_route_without_basis(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["--root", str(project), "models", "validate"]) == 0
+    assert "WARNING" not in capsys.readouterr().out
+    routing_path = project / ".jotta" / "policy" / "routing.json"
+    routing = json.loads(routing_path.read_text(encoding="utf-8"))
+    del routing["model_basis"]
+    routing_path.write_text(json.dumps(routing), encoding="utf-8")
+    assert main(["--root", str(project), "models", "validate"]) == 0
+    out = capsys.readouterr().out
+    assert "- WARNING: no basis for the preferred model of prd-writer," in out
+    assert main(["--root", str(project), "doctor"]) == 0
+    assert "- WARNING: model routing: no basis for the preferred model of" in capsys.readouterr().out

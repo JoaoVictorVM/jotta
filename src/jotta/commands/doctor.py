@@ -63,7 +63,9 @@ def run(paths: ProjectPaths) -> int:
             if not (skill.parent / reference).exists():
                 errors.append(f"broken skill reference: {skill.parent.relative_to(paths.root)}/{reference}")
     try:
-        errors.extend(f"model routing: {error}" for error in router.validate(router.load(paths.routing)))
+        routing_data = router.load(paths.routing)
+        errors.extend(f"model routing: {error}" for error in router.validate(routing_data))
+        warnings.extend(f"model routing: {warning}" for warning in router.warnings(routing_data))
     except (OSError, ValueError, KeyError) as exc:
         errors.append(f"model routing unavailable: {exc}")
     warnings.extend(detect.doctor_warnings(paths))
