@@ -17,6 +17,7 @@ from pathlib import Path
 
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, load_json, print_json, write_json_atomic
+from jotta.quality import init_script
 
 PROFILES = ("smoke", "feature", "full")
 NPM_PLACEHOLDER_TEST = "no test specified"
@@ -231,11 +232,13 @@ def apply_detection(paths: ProjectPaths, plan: DetectionPlan) -> None:
 
 
 def run(paths: ProjectPaths, dry_run: bool = False) -> int:
-    """Detect the stack, fill the quality profiles that are still free and print what changed."""
+    """Detect the stack, fill the free quality profiles, write the init scripts and print what changed."""
     plan = plan_detection(paths)
+    written: list[str] = []
     if not dry_run:
         apply_detection(paths, plan)
-    print_json({"status": "dry-run" if dry_run else "detected", **plan.summary()})
+        written = init_script.write_scripts(paths, plan.stacks)
+    print_json({"status": "dry-run" if dry_run else "detected", **plan.summary(), "init_scripts": written})
     return 0
 
 

@@ -11,7 +11,7 @@ from jotta.commands import adapter
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, print_json
 from jotta.install.installer import InstallRefusedError, apply_install, plan_install
-from jotta.quality import detect
+from jotta.quality import detect, init_script
 
 EXIT_OK = 0
 EXIT_BLOCKED = 2
@@ -34,7 +34,7 @@ def configure_quality(target: Path) -> JSONDict:
     paths = ProjectPaths(target)
     detection = detect.plan_detection(paths)
     detect.apply_detection(paths, detection)
-    return detection.summary()
+    return {**detection.summary(), "init_scripts": init_script.write_scripts(paths, detection.stacks)}
 
 
 def run(args: argparse.Namespace, confirm: Confirm = ask) -> int:
