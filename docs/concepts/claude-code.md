@@ -13,7 +13,7 @@ jotta adapter claude --dry-run  # show what would change
 
 | File | Source | Content |
 |---|---|---|
-| `.claude/settings.json` | Built in and `.jotta/policy/profile-permissions.json` | The `PreToolUse`, `PostToolUse` and `Stop` [hooks](./hooks.md), each calling `jotta hook <event>`, and the `Bash` permission rules of the active [profile](./profiles.md#permissions-per-profile). |
+| `.claude/settings.json` | Built in and `.jotta/policy/profile-permissions.json` | The `PreToolUse`, `PostToolUse`, `Stop` and `SessionStart` [hooks](./hooks.md), each calling `jotta hook <event>`, and the `Bash` permission rules of the active [profile](./profiles.md#permissions-per-profile). |
 | `.claude/jotta-permissions.json` | `.jotta/policy/profile-permissions.json` | The permission rules the adapter added, so a profile change replaces them. |
 | `.claude/agents/<role>.md` | `.jotta/agents/<role>.md` | A subagent with the role as its prompt and the role's first paragraph as its description. |
 | `.claude/skills/<skill>/SKILL.md` | `.jotta/skills/<skill>/SKILL.md` | The skill's name and description, and an instruction to read the canonical file. |
