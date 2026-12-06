@@ -146,3 +146,15 @@ def test_an_empty_smoke_or_a_disabled_check_does_not_block(repo: Path, capsys: p
     smoke(repo, capsys)
     code, result = prepare(repo, "F02", capsys)
     assert (code, result["smoke"]["status"]) == (0, "off")
+
+
+def test_a_skipped_receipt_of_an_empty_profile_does_not_hide_the_smoke(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    set_gates(repo, [PASSING])
+    smoke(repo, capsys)
+    assert main(["--root", str(repo), "quality", "feature"]) == 0
+    assert capsys.readouterr().out.count('"skipped"') == 1
+    code, result = prepare(repo, "F01", capsys)
+    assert (code, result["smoke"]["status"]) == (0, "green")
+    assert result["smoke"]["receipt"].endswith("-smoke.json")
