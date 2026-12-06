@@ -236,6 +236,9 @@ def _add_loop_command(subparsers: SubParsers) -> None:
         "--timeout", type=float, default=loop.DEFAULT_TIMEOUT, help="seconds before an attempt is stopped"
     )
     loop_parser.add_argument("--max-tasks", type=int, help="stop after completing this many tasks")
+    loop_parser.add_argument("--wave", type=int, help="work only on this wave, then check it with full and final QA")
+    loop_parser.add_argument("--max-iterations", type=int, help="stop after launching the agent this many times")
+    loop_parser.add_argument("--no-final-qa", action="store_true", help="skip the final QA review at the end")
     loop_parser.add_argument("--skip-init", action="store_true", help="do not run the init script at the start")
     loop_parser.add_argument(
         "--agent-arg",
