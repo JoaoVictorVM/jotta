@@ -41,9 +41,11 @@ def smoke_gate(paths: ProjectPaths, gates: JSONDict) -> JSONDict:
     config = settings(gates)
     if not config["require_green_smoke"]:
         return outcome("off", "the prepare section of gates.json turns the check off")
-    if not (gates.get("profiles") or {}).get("smoke"):
+    profiles = gates.get("profiles") or {}
+    if not profiles.get("smoke"):
         return outcome("unverified", "the smoke profile has no commands, so nothing verifies the project")
-    found = latest_receipt(paths, accepted_profiles("smoke"), 0.0)
+    # A stronger profile without commands only writes a skipped receipt, which says nothing about the project.
+    found = latest_receipt(paths, {name for name in accepted_profiles("smoke") if profiles.get(name)}, 0.0)
     if found is None:
         return outcome("missing", "there is no smoke receipt yet")
     receipt, path = found
