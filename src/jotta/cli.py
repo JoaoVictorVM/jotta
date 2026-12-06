@@ -301,6 +301,9 @@ def _add_eval_command(subparsers: SubParsers) -> None:
     run_parser.add_argument("--profile", choices=PROFILES, default="lean")
     run_parser.add_argument("--model", required=True, help="model passed to the agent, such as claude-sonnet-5-5")
     run_parser.add_argument("--agent", choices=["claude", "codex"], default="claude")
+    run_parser.add_argument(
+        "--research", choices=["auto", "off"], default="auto", help="planning.research in the workspace (default: auto)"
+    )
     run_parser.add_argument("--evals", default="evals", help="the evals folder of a Jotta checkout (default: ./evals)")
     run_parser.add_argument("--output", help="folder for the run folders (default: ~/.jotta/eval-runs)")
     run_parser.add_argument("--timeout", type=float, default=1800.0, help="seconds before the agent is stopped")
@@ -318,6 +321,12 @@ def _add_eval_command(subparsers: SubParsers) -> None:
         action="append",
         choices=PROFILES,
         help="a profile to compare; repeatable (default: lean and strict)",
+    )
+    matrix.add_argument(
+        "--research",
+        action="append",
+        choices=["auto", "off"],
+        help="a research mode to compare; repeatable, so auto and off show the phase's effect (default: auto)",
     )
     matrix.add_argument("--case", action="append", help="run only this case; repeatable (default: every case)")
     matrix.add_argument("--repeat", type=int, default=1, help="runs per case and combination (default: 1)")

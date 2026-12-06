@@ -1,6 +1,6 @@
 """Run every case for each profile and model, and summarize the results for ``evals/results/``.
 
-A matrix run calls ``run_case`` once per case, model, profile and repetition. Then it writes two files to
+A matrix run calls ``run_case`` once per case, model, profile, research mode and repetition. Then it writes two files to
 ``evals/results/<date>/``, which are meant to be versioned:
 
 - ``summary.json`` holds, for each combination, the success rate, the cost, the time, the retries, the gates
@@ -44,6 +44,7 @@ def run_matrix(
     repeat: int,
     timeout: float,
     pricing: Path | None = None,
+    research_modes: list[str] | None = None,
     run: RunCase = run_case,
     progress: Callable[[str], None] | None = None,
     judge: Callable[[JSONDict, Path, Path], JSONDict] | None = None,
@@ -55,14 +56,15 @@ def run_matrix(
     a model without a price.
     """
     plan = [
-        (case, model, profile, repetition)
+        (case, model, profile, research, repetition)
         for model in models
         for profile in profiles
+        for research in research_modes or ["auto"]
         for case in selected
         for repetition in range(1, repeat + 1)
     ]
     rows: list[JSONDict] = []
-    for index, (case, model, profile, repetition) in enumerate(plan, start=1):
+    for index, (case, model, profile, research, repetition) in enumerate(plan, start=1):
         reason = stop_reason(rows, max_cost)
         if reason is not None:
             if progress is not None:
@@ -80,23 +82,27 @@ def run_matrix(
                 profile=profile,
                 timeout=timeout,
                 pricing=pricing,
+                research=research,
                 judge=judge,
             )
             row = run_row(result, repetition)
         except CaseError as exc:
-            row = error_row(case, agent, model, profile, repetition, without_paths(str(exc), evals, output))
+            message = without_paths(str(exc), evals, output)
+            row = error_row(case, agent, model, profile, repetition, message, research)
         rows.append(row)
         if progress is not None:
             outcome = "error" if row["error"] else "passed" if row["passed"] else "failed"
             progress(
-                f"[{index}/{len(plan)}] {case['id']} {model} {profile} #{repetition}: "
+                f"[{index}/{len(plan)}] {case['id']} {model} {profile}"
+                + ("" if research == "auto" else f" research {research}")
+                + f" #{repetition}: "
                 f"{outcome} ({row['duration_seconds']:.0f} s)"
             )
     return rows
 
 
-def planned_runs(*, selected: int, models: int, profiles: int, repeat: int) -> int:
-    return selected * models * profiles * repeat
+def planned_runs(*, selected: int, models: int, profiles: int, repeat: int, research_modes: int = 1) -> int:
+    return selected * models * profiles * research_modes * repeat
 
 
 def spent(rows: list[JSONDict]) -> float:
@@ -132,11 +138,13 @@ def judged(result: JSONDict, artifact: str, key: str) -> float | None:
 def run_row(result: JSONDict, repetition: int) -> JSONDict:
     usage = result["usage"]
     judge_cost = sum(judged(result, artifact, "cost_usd") or 0.0 for artifact in ("spec", "review"))
+    stages = usage.get("by_stage") or {}
     return {
         "case": result["case"],
         "agent": result["agent"],
         "model": result["model"],
         "profile": result["profile"],
+        "research": result.get("research", "auto"),
         "repetition": repetition,
         "passed": bool(result["passed"]),
         "checks": result["checks"],
@@ -148,6 +156,8 @@ def run_row(result: JSONDict, repetition: int) -> JSONDict:
         "output_tokens": usage["totals"]["output_tokens"],
         "cache_read_tokens": usage["totals"]["cache_read_tokens"],
         "cache_creation_tokens": usage["totals"]["cache_creation_tokens"],
+        "stage_tokens": {stage: values["tokens"] for stage, values in stages.items()},
+        "stage_cost_usd": {stage: values["estimated_cost_usd"] for stage, values in stages.items()},
         "retries": result["retries"],
         "gates": result["gates"],
         "effective_profile": result["state"]["effective_profile"],
@@ -159,12 +169,15 @@ def run_row(result: JSONDict, repetition: int) -> JSONDict:
     }
 
 
-def error_row(case: JSONDict, agent: str, model: str, profile: str, repetition: int, error: str) -> JSONDict:
+def error_row(
+    case: JSONDict, agent: str, model: str, profile: str, repetition: int, error: str, research: str = "auto"
+) -> JSONDict:
     return {
         "case": case["id"],
         "agent": agent,
         "model": model,
         "profile": profile,
+        "research": research,
         "repetition": repetition,
         "passed": False,
         "checks": {},
@@ -176,6 +189,8 @@ def error_row(case: JSONDict, agent: str, model: str, profile: str, repetition: 
         "output_tokens": 0,
         "cache_read_tokens": 0,
         "cache_creation_tokens": 0,
+        "stage_tokens": {},
+        "stage_cost_usd": {},
         "retries": 0,
         "gates": [],
         "effective_profile": None,
@@ -206,14 +221,21 @@ def mean_score(rows: list[JSONDict], field: str) -> float | None:
     return round(mean(scores), 2) if scores else None
 
 
+def stage_means(rows: list[JSONDict], field: str) -> JSONDict:
+    """The mean of ``field`` per stage over ``rows``, counting a stage a run did not reach as zero."""
+    stages = sorted({stage for row in rows for stage in row.get(field) or {}})
+    return {stage: round(mean(float((row.get(field) or {}).get(stage, 0)) for row in rows), 6) for stage in stages}
+
+
 def combination(rows: list[JSONDict]) -> JSONDict:
-    """The aggregate of the runs of one agent, model and profile."""
+    """The aggregate of the runs of one agent, model, profile and research mode."""
     gates = Counter(gate for row in rows for gate in row["gates"])
     passed = sum(1 for row in rows if row["passed"])
     return {
         "agent": rows[0]["agent"],
         "model": rows[0]["model"],
         "profile": rows[0]["profile"],
+        "research": rows[0].get("research", "auto"),
         "runs": len(rows),
         "passed": passed,
         "errors": sum(1 for row in rows if row["error"]),
@@ -225,6 +247,8 @@ def combination(rows: list[JSONDict]) -> JSONDict:
         "mean_tokens": round(
             mean(row["input_tokens"] + row["output_tokens"] + row["cache_read_tokens"] for row in rows)
         ),
+        "mean_stage_tokens": stage_means(rows, "stage_tokens"),
+        "mean_stage_cost_usd": stage_means(rows, "stage_cost_usd"),
         "retries": sum(row["retries"] for row in rows),
         "mean_retries": round(mean(row["retries"] for row in rows), 2),
         "timeouts": sum(1 for row in rows if row["timed_out"]),
@@ -235,8 +259,14 @@ def combination(rows: list[JSONDict]) -> JSONDict:
     }
 
 
-def key(row: JSONDict) -> tuple[str, str, str]:
-    return row["agent"], row["model"], row["profile"]
+def key(row: JSONDict) -> tuple[str, str, str, str]:
+    return row["agent"], row["model"], row["profile"], row.get("research", "auto")
+
+
+def label(group: tuple[str, ...]) -> str:
+    """``agent/model/profile``, with ``/research-off`` when the run skipped the research phase."""
+    agent, model, profile, research = group
+    return "/".join([agent, model, profile]) + ("" if research == "auto" else f"/research-{research}")
 
 
 def summarize(
@@ -254,7 +284,7 @@ def summarize(
     """
     if not rows:
         raise CaseError("the matrix ran nothing")
-    groups: dict[tuple[str, str, str], list[JSONDict]] = {}
+    groups: dict[tuple[str, str, str, str], list[JSONDict]] = {}
     for row in rows:
         groups.setdefault(key(row), []).append(row)
     case_ids = list(dict.fromkeys(row["case"] for row in rows))
@@ -263,7 +293,7 @@ def summarize(
         results = {}
         for group, items in groups.items():
             mine = [row for row in items if row["case"] == case_id]
-            results["/".join(group)] = {
+            results[label(group)] = {
                 "passed": sum(1 for row in mine if row["passed"]),
                 "runs": len(mine),
                 "spec_score": mean_score(mine, "spec_score"),
@@ -282,6 +312,7 @@ def summarize(
         "agents": sorted({row["agent"] for row in rows}),
         "models": list(dict.fromkeys(row["model"] for row in rows)),
         "profiles": list(dict.fromkeys(row["profile"] for row in rows)),
+        "research_modes": list(dict.fromkeys(row.get("research", "auto") for row in rows)),
         "cases": case_ids,
         "combinations": [combination(items) for items in groups.values()],
         "by_case": by_case,
@@ -312,17 +343,22 @@ def markdown(summary: JSONDict) -> str:
         )
         lines += [f"The matrix {message}. The runs cost ${summary['total_cost_usd']:.4f}.", ""]
     lines += [
-        "| Agent | Model | Profile | Passed | Success | Mean cost | Mean time | Mean tokens | Retries | Gates |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Agent | Model | Profile | Research | Passed | Success | Mean cost | Mean time | Mean tokens | Retries "
+        "| Gates |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for item in summary["combinations"]:
         gates = ", ".join(f"{name} ({count})" for name, count in item["gates"].items()) or "none"
         lines.append(
-            f"| {item['agent']} | {item['model']} | {item['profile']} | {item['passed']}/{item['runs']} | "
+            f"| {item['agent']} | {item['model']} | {item['profile']} | {item['research']} | "
+            f"{item['passed']}/{item['runs']} | "
             f"{item['success_rate']:.0%} | {money(item['mean_cost_usd'], item['cost_complete'])} | "
             f"{item['mean_duration_seconds']:.0f} s | {item['mean_tokens']} | {item['retries']} | {gates} |"
         )
-    groups = [f"{item['model']} {item['profile']}" for item in summary["combinations"]]
+    groups = [
+        f"{item['model']} {item['profile']}" + ("" if item["research"] == "auto" else f" research {item['research']}")
+        for item in summary["combinations"]
+    ]
     lines += ["", "## By case", "", "| Case | " + " | ".join(groups) + " |", "|---" * (len(groups) + 1) + "|"]
     for entry in summary["by_case"]:
         cells = [f"{value['passed']}/{value['runs']}" for value in entry["results"].values()]
@@ -345,6 +381,23 @@ def markdown(summary: JSONDict) -> str:
                 f"{score(value['spec_score'])} | {score(value['review_score'])}" for value in entry["results"].values()
             ]
             lines.append(f"| {entry['case']} | " + " | ".join(cells) + " |")
+    stages = sorted({stage for item in summary["combinations"] for stage in item["mean_stage_tokens"]})
+    if stages:
+        lines += [
+            "",
+            "## By stage",
+            "",
+            "Mean tokens read per run in each stage, input plus cache, and the mean cost of the stage.",
+            "",
+            "| Combination | " + " | ".join(stages) + " |",
+            "|---" * (len(stages) + 1) + "|",
+        ]
+        for group, item in zip(groups, summary["combinations"], strict=True):
+            cells = [
+                f"{item['mean_stage_tokens'].get(stage, 0):,.0f} (${item['mean_stage_cost_usd'].get(stage, 0):.4f})"
+                for stage in stages
+            ]
+            lines.append(f"| {group} | " + " | ".join(cells) + " |")
     errors = [row for row in summary["runs"] if row["error"]]
     if errors:
         lines += ["", "## Runs that did not start", ""]
