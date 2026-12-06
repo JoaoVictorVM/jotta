@@ -1,14 +1,17 @@
 """The ``jotta loop`` command: work through the ready tasks, one fresh agent session per attempt.
 
 The loop runs outside the agent. It starts with ``jotta session start``, so it builds only on a verified project.
-Each iteration picks the next ready task, runs ``jotta prepare`` and launches the agent unattended in a new process,
-so every attempt starts from a fresh context. When the agent stops, the loop runs the quality gate itself, from the
-pinned gates the agent cannot weaken, and records the result with ``jotta checkpoint``.
+Each iteration picks the next ready task of the scope, a wave or the whole product, runs ``jotta prepare`` and
+launches the agent unattended in a new process, so every attempt starts from a fresh context. When the agent stops,
+the loop runs the quality gate itself, from the pinned gates the agent cannot weaken, and records the result with
+``jotta checkpoint``.
 
 A failed attempt is recorded in the task's evidence and in the loop state, and the next attempt receives the failure
-in its prompt. After ``orchestration.implementation_retries`` retries the task is marked ``failed`` and the loop
-stops. A task the agent blocks on a human gate also stops the loop. The state of the loop is kept in
-``.jotta/runtime/state/loop.json`` and each attempt's output in ``.jotta/runtime/logs/loop/``.
+in its prompt. The loop stops on an iteration or task limit, the budget, a task that fails every retry, an agent that
+cannot start, or a refused ``prepare``. A task blocked on a human gate is set aside while independent tasks go on,
+and stops the loop once nothing else is ready. When the whole scope is done, the loop runs the ``full`` profile and
+a read-only final QA review. The state is kept in ``.jotta/runtime/state/loop.json``, a summary for people in
+``loop-summary.md`` next to it, and each agent run's output in ``.jotta/runtime/logs/loop/``.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from jotta.adapters.permissions import active_profile
+from jotta.commands import loop_summary as summary
 from jotta.commands import session
 from jotta.commands.run import DONE_STATUSES, PROFILES
 from jotta.core.paths import ProjectPaths
@@ -42,6 +46,7 @@ DEFAULT_TIMEOUT = 3600.0
 DEFAULT_GATE = "smoke"
 SUMMARY_LINES = 20
 READY_STATUSES = {"ready", "pending", "in-progress"}
+FINISHED = {"completed", "limit"}
 EXIT_DONE = 0
 EXIT_STOPPED = 1
 EXIT_INVALID = 2
@@ -91,14 +96,22 @@ def launch(argv: list[str], prompt: str, root: Path, log: Path, timeout: float) 
     return Execution(code, timed_out, time.monotonic() - started)
 
 
+def orchestration(paths: ProjectPaths) -> dict[str, str]:
+    config = paths.harness / "config.yaml"
+    return yaml_section(config.read_text(encoding="utf-8") if config.is_file() else "", "orchestration")
+
+
 def config_retries(paths: ProjectPaths) -> int:
     """``orchestration.implementation_retries`` from ``config.yaml``, or 3."""
-    config = paths.harness / "config.yaml"
-    text = config.read_text(encoding="utf-8") if config.is_file() else ""
     try:
-        return max(0, int(yaml_section(text, "orchestration").get("implementation_retries", DEFAULT_RETRIES)))
+        return max(0, int(orchestration(paths).get("implementation_retries", DEFAULT_RETRIES)))
     except ValueError:
         return DEFAULT_RETRIES
+
+
+def continue_when_blocked(paths: ProjectPaths) -> bool:
+    """``orchestration.continue_independent_features_when_blocked`` from ``config.yaml``, on unless set to false."""
+    return orchestration(paths).get("continue_independent_features_when_blocked", "true").lower() != "false"
 
 
 def gate_for(gates: JSONDict, profile: str) -> str:
@@ -110,14 +123,20 @@ def gate_for(gates: JSONDict, profile: str) -> str:
     return str(required) if required and (gates.get("profiles") or {}).get(required) else DEFAULT_GATE
 
 
-def next_task(paths: ProjectPaths) -> JSONDict | None:
-    """The first task, by priority and then PRD order, that is not done, blocked or failed and whose dependencies are
-    done."""
+def scope_tasks(paths: ProjectPaths, wave: int | None) -> list[JSONDict]:
+    """The tasks of ``wave``, or every task when no wave is given."""
+    tasks: list[JSONDict] = load_json(paths.tasks, default_tasks()).get("tasks", [])
+    return [task for task in tasks if wave is None or task.get("wave") == wave]
+
+
+def next_task(paths: ProjectPaths, wave: int | None = None) -> JSONDict | None:
+    """The first task of the scope, by priority and then PRD order, that is not done, blocked or failed and whose
+    dependencies are done."""
     tasks = load_json(paths.tasks, default_tasks()).get("tasks", [])
     done = {task.get("id") for task in tasks if task.get("status") in DONE_STATUSES}
     ready = [
         task
-        for task in tasks
+        for task in scope_tasks(paths, wave)
         if task.get("status") in READY_STATUSES and all(dep in done for dep in task.get("dependencies", []))
     ]
     ready.sort(key=lambda task: (task.get("priority") is None, task.get("priority") or 0))
@@ -140,6 +159,11 @@ def call(paths: ProjectPaths, *args: str) -> tuple[int, JSONDict]:
     except json.JSONDecodeError:
         data = {"output": text.strip()}
     return code, data if isinstance(data, dict) else {}
+
+
+def refusal(prepared: JSONDict) -> str:
+    """How the loop stops when ``prepare`` refuses: ``budget`` for the budget guard, ``blocked`` otherwise."""
+    return "budget" if "budget" in prepared else "blocked"
 
 
 def task_status(paths: ProjectPaths, task_id: str) -> str | None:
@@ -179,8 +203,28 @@ def prompt_for(
     return "\n".join(lines) + "\n"
 
 
+def review_prompt(scope: str, tasks: list[str], prepared: JSONDict, full: JSONDict, review: str) -> str:
+    """What the final QA reviewer receives at the end of the scope."""
+    return "\n".join(
+        [
+            "You are the final QA reviewer of `jotta loop`, in a fresh session. Nobody will answer questions.",
+            "",
+            f"Review: {scope}, tasks {', '.join(tasks)}",
+            f"Context packet: {prepared.get('context_packet')}",
+            f"Quality evidence: the `full` profile {full['status']} ({full.get('receipt')}); each task's gate receipt "
+            "is in its evidence in .jotta/runtime/state/tasks.json.",
+            "",
+            "Follow .jotta/skills/final-qa/SKILL.md and the qa-reviewer role. Review the changed files against the "
+            "acceptance criteria of these tasks. Do not edit code, commit or change the task state.",
+            f"Write your result as JSON to {review} with `verdict` (`approved` or `changes-requested`), "
+            "`blocking_findings`, `important_findings`, `suggestions`, `evidence` and `logs_opened`, then stop.",
+            "",
+        ]
+    )
+
+
 class Loop:
-    """One run of ``jotta loop``; its state is saved after every step."""
+    """One run of ``jotta loop``; its state and summary are saved after every step."""
 
     def __init__(
         self,
@@ -194,12 +238,18 @@ class Loop:
         timeout: float,
         max_tasks: int | None,
         agent_args: list[str],
+        wave: int | None = None,
+        max_iterations: int | None = None,
+        final_qa: bool = True,
+        continue_blocked: bool = True,
         command_for: CommandFor = agent_command,
         launcher: Launcher = launch,
     ) -> None:
         self.paths = paths
         self.agent, self.model, self.profile, self.gate = agent, model, profile, gate
         self.retries, self.timeout, self.max_tasks, self.agent_args = retries, timeout, max_tasks, agent_args
+        self.wave, self.max_iterations, self.final_qa = wave, max_iterations, final_qa
+        self.continue_blocked = continue_blocked
         self.command_for, self.launcher = command_for, launcher
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         self.logs = paths.runtime / "logs" / "loop" / stamp
@@ -212,24 +262,31 @@ class Loop:
             "agent": agent,
             "model": model,
             "profile": profile,
+            "wave": wave,
             "retries": retries,
             "max_tasks": max_tasks,
+            "max_iterations": max_iterations,
+            "iterations": 0,
             "completed": [],
+            "blocked": [],
             "attempts": [],
+            "scope_checks": None,
             "stop_reason": None,
+            "summary": paths.relative(paths.state / "loop-summary.md"),
         }
 
     @property
-    def state_path(self) -> Path:
-        return self.paths.state / "loop.json"
+    def scope(self) -> str:
+        return f"wave {self.wave}" if self.wave is not None else "the product"
 
     def save(self) -> None:
-        write_json_atomic(self.state_path, self.state)
+        write_json_atomic(self.paths.state / "loop.json", self.state)
 
     def stop(self, status: str, reason: str) -> tuple[JSONDict, int]:
         self.state.update({"status": status, "stop_reason": reason, "finished_at": now()})
         self.save()
-        return self.state, EXIT_DONE if status == "completed" else EXIT_STOPPED
+        summary.write(self.paths, self.state)
+        return self.state, EXIT_DONE if status in FINISHED else EXIT_STOPPED
 
     def run(self, *, skip_init: bool = False) -> tuple[JSONDict, int]:
         self.save()
@@ -238,37 +295,48 @@ class Loop:
         if code != 0:
             return self.stop("red", report["instruction"])
         while self.max_tasks is None or len(self.state["completed"]) < self.max_tasks:
-            task = next_task(self.paths)
+            task = next_task(self.paths, self.wave)
             if task is None:
-                return self.stop("completed", "no task is ready")
+                return self.close_scope()
             status, reason = self.work_on(task)
+            if status == "gate" and self.continue_blocked:
+                self.state["blocked"].append({"task": task["id"], "reason": reason})
+                self.save()
+                continue
             if status != "completed":
-                return self.stop(status, reason)
-        return self.stop("completed", f"reached --max-tasks {self.max_tasks}")
+                return self.stop("blocked" if status == "gate" else status, reason)
+        return self.stop("limit", f"reached --max-tasks {self.max_tasks}")
 
     def record(self, entry: JSONDict) -> None:
         self.state["attempts"].append({"at": now(), **entry})
         self.save()
 
     def work_on(self, task: JSONDict) -> tuple[str, str]:
-        """Attempt ``task`` until it passes the gate, blocks or runs out of retries."""
+        """Attempt ``task`` until it passes the gate, blocks, runs out of retries or reaches the iteration limit.
+
+        Returns ``completed``, ``gate`` for a human gate, ``blocked``, ``budget``, ``limit`` or ``failed``, and why.
+        """
         task_id = str(task["id"])
         attempts = self.retries + 1
         failure: JSONDict | None = None
         for attempt in range(1, attempts + 1):
+            if self.max_iterations is not None and self.state["iterations"] >= self.max_iterations:
+                return "limit", f"reached --max-iterations {self.max_iterations} during {task_id}"
             entry: JSONDict = {"task": task_id, "attempt": attempt}
             prepare_args = ["--profile", self.profile, "--interaction", "autonomous", "--destination", "local"]
             code, prepared = call(self.paths, "prepare", task_id, *prepare_args)
             if code != 0:
                 reason = f"jotta prepare {task_id} stopped: {json.dumps(prepared, ensure_ascii=False)}"
                 self.record({**entry, "outcome": "blocked", "reason": reason})
-                return "blocked", reason
+                return refusal(prepared), reason
             gate = self.gate or gate_for(load_gates(self.paths, None), str(prepared.get("profile") or self.profile))
             model = self.model or (prepared.get("model_route") or {}).get("model")
             prompt = prompt_for(task, prepared, gate, attempt, attempts, failure)
             log = self.logs / f"{re.sub(r'[^A-Za-z0-9-]+', '-', task_id)}-{attempt}.log"
-            argv = self.command_for(self.agent, model, self.agent_args)
-            execution = self.launcher(argv, prompt, self.paths.root, log, self.timeout)
+            self.state["iterations"] += 1
+            execution = self.launcher(
+                self.command_for(self.agent, model, self.agent_args), prompt, self.paths.root, log, self.timeout
+            )
             entry.update(
                 {
                     "model": model,
@@ -282,7 +350,7 @@ class Loop:
             if status == "blocked":
                 blocker = load_json(self.paths.run, {}).get("blocker") or "the agent blocked the task"
                 self.record({**entry, "outcome": "blocked", "reason": blocker})
-                return "blocked", f"{task_id} is blocked: {blocker}"
+                return "gate", f"{task_id} is blocked: {blocker}"
             failure = self.check(gate, execution, status, entry)
             if failure is None:
                 evidence = f"jotta loop: the `{gate}` gate passed ({entry['receipt']})"
@@ -292,9 +360,11 @@ class Loop:
                 self.state["completed"].append(task_id)
                 self.record({**entry, "outcome": "completed"})
                 if code != 0:
-                    return "blocked", f"the budget guard stopped the run after {task_id}: {result.get('budget')}"
+                    return "budget", f"the budget guard stopped the run after {task_id}: {result.get('budget')}"
                 return "completed", ""
             self.record({**entry, "outcome": "failed", "reason": failure["reason"]})
+            if failure.get("fatal"):
+                return "failed", f"{failure['reason']}; the loop cannot go on"
             last = attempt == attempts
             evidence = f"jotta loop attempt {attempt} of {attempts} failed: {failure['reason']}"
             checkpoint = ["--task", task_id, "--status", "failed" if last else "in-progress", "--evidence", evidence]
@@ -306,6 +376,8 @@ class Loop:
         """Why the attempt failed, or ``None`` when the agent finished the task and the gate passed."""
         if execution.timed_out:
             return {"reason": f"the agent ran out of time after {self.timeout:g} seconds"}
+        if execution.exit_code is None:
+            return {"reason": f"the agent command could not start; see {entry['log']}", "fatal": True}
         if execution.exit_code != 0:
             return {"reason": f"the agent exited with code {execution.exit_code}; see {entry['log']}"}
         if status not in DONE_STATUSES:
@@ -316,6 +388,74 @@ class Loop:
         if code != 0:
             return {"reason": f"the `{gate}` gate {result['status']}", "output": session.failing_lines(result)}
         return None
+
+    def close_scope(self) -> tuple[JSONDict, int]:
+        """No task is ready: stop on what blocks the scope, or check the finished scope with ``full`` and final QA."""
+        tasks = scope_tasks(self.paths, self.wave)
+        if self.state["blocked"]:
+            gates = "; ".join(item["reason"] for item in self.state["blocked"])
+            return self.stop("blocked", f"no other task of {self.scope} is ready, and {gates}")
+        still_open = [
+            f"{task['id']} ({task.get('status')})" for task in tasks if task.get("status") not in DONE_STATUSES
+        ]
+        if still_open:
+            return self.stop("blocked", f"no task of {self.scope} is ready; still open: {', '.join(still_open)}")
+        checks: JSONDict = {}
+        self.state["scope_checks"] = checks
+        result, code = execute_profile(self.paths, "full", SUMMARY_LINES, load_gates(self.paths, None))
+        checks["full"] = {"status": result["status"], "receipt": result.get("receipt")}
+        self.save()
+        if code != 0:
+            checks["full"]["output"] = session.failing_lines(result)
+            return self.stop("failed", f"the `full` gate {result['status']} at the end of {self.scope}")
+        verdict = "skipped"
+        if self.final_qa:
+            review = self.final_review([str(task["id"]) for task in tasks], checks["full"])
+            checks["final_qa"] = review
+            self.save()
+            if review.get("stop"):
+                return self.stop(review["stop"], review["reason"])
+            verdict = review["verdict"]
+            if verdict != "approved":
+                return self.stop("failed", f"the final QA of {self.scope} returned {verdict}: {review['reason']}")
+        evidence = f"jotta loop: {self.scope} done, full {result['status']}, final QA {verdict}"
+        call(self.paths, "finish", "--status", "completed-local", "--evidence", evidence)
+        return self.stop("completed", f"{self.scope} is done: the `full` gate {result['status']}, final QA {verdict}")
+
+    def final_review(self, tasks: list[str], full: JSONDict) -> JSONDict:
+        """Launch the agent as the read-only final QA reviewer of the scope and read the verdict it wrote."""
+        name = f"wave-{self.wave}" if self.wave is not None else "product"
+        scope = "next-wave" if self.wave is not None else "product"
+        prepare_args = ["--role", "qa-reviewer", "--scope", scope, "--profile", self.profile]
+        code, prepared = call(self.paths, "prepare", name, *prepare_args, "--interaction", "autonomous")
+        if code != 0:
+            reason = f"jotta prepare {name} for the final QA stopped: {json.dumps(prepared, ensure_ascii=False)}"
+            return {"verdict": None, "stop": refusal(prepared), "reason": reason}
+        review = self.paths.runtime / "reviews" / f"{name}-final-qa.json"
+        if review.exists():
+            review.unlink()
+        log = self.logs / f"{name}-final-qa.log"
+        model = self.model or (prepared.get("model_route") or {}).get("model")
+        prompt = review_prompt(self.scope, tasks, prepared, full, self.paths.relative(review))
+        execution = self.launcher(
+            self.command_for(self.agent, model, self.agent_args), prompt, self.paths.root, log, self.timeout
+        )
+        result: JSONDict = {
+            "model": model,
+            "exit_code": execution.exit_code,
+            "timed_out": execution.timed_out,
+            "log": self.paths.relative(log),
+            "review": self.paths.relative(review),
+        }
+        try:
+            data = load_json(review, {})
+        except (OSError, ValueError):
+            data = {}
+        verdict = data.get("verdict") if isinstance(data, dict) else None
+        if verdict is None:
+            return {**result, "verdict": "missing", "reason": f"the reviewer wrote no verdict to {result['review']}"}
+        blocking = data.get("blocking_findings") or []
+        return {**result, "verdict": str(verdict), "reason": f"{len(blocking)} blocking findings in {result['review']}"}
 
 
 def run(paths: ProjectPaths, args: argparse.Namespace) -> int:
@@ -328,6 +468,9 @@ def run(paths: ProjectPaths, args: argparse.Namespace) -> int:
     if args.gate and args.gate not in (gates.get("profiles") or {}):
         print(json.dumps({"status": "invalid", "error": f"unknown quality profile {args.gate}"}))
         return EXIT_INVALID
+    if args.wave is not None and not scope_tasks(paths, args.wave):
+        print(json.dumps({"status": "invalid", "error": f"no task belongs to wave {args.wave}"}))
+        return EXIT_INVALID
     loop = Loop(
         paths,
         agent=args.agent,
@@ -338,6 +481,10 @@ def run(paths: ProjectPaths, args: argparse.Namespace) -> int:
         timeout=args.timeout,
         max_tasks=args.max_tasks,
         agent_args=args.agent_arg,
+        wave=args.wave,
+        max_iterations=args.max_iterations,
+        final_qa=not args.no_final_qa,
+        continue_blocked=continue_when_blocked(paths),
     )
     state, code = loop.run(skip_init=args.skip_init)
     print_json(state)
