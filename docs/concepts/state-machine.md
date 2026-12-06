@@ -12,6 +12,7 @@ All files live under `.jotta/runtime/` in the project and are ignored by Git. No
 | `state/tasks.json` | One entry per PRD feature with dependencies, wave, status and evidence | `sync-tasks`, `checkpoint`, `finish` |
 | `state/usage.json` | Token and cost usage per stage, provider usage, reservations and budget authorization | `budget`, `checkpoint`, `finish` |
 | `state/progress.md` | Tasks grouped by status, for people | `progress` |
+| `state/loop.json` | The last `jotta loop`: its settings, every attempt with its outcome, gate receipt and log, the completed tasks and why it stopped | `loop` |
 | `context/<task>-<role>.json` | The compact context packet for one task and role | `prepare` |
 | `receipts/` and `logs/` | Quality receipts and full command output | `quality` |
 
@@ -24,7 +25,7 @@ any active state -> blocked | failed | cancelled
 ```
 
 - `jotta prepare` moves the run to `preparing`, or to `running` once an Orca worktree is launched or reused.
-- `jotta checkpoint` keeps the run `running`, or sets `blocked` or `failed` with a blocker. A budget gate after the feature can also block it.
+- `jotta checkpoint` keeps the run `running`, with the task `completed` or `in-progress`, or sets `blocked` or `failed` with a blocker. A budget gate after the feature can also block it.
 - `jotta finish` records the final status. `merged` requires `--merge-sha`, and `--cleanup` additionally requires `--worktree-clean` and a recorded worktree.
 
 ## Task states
@@ -34,7 +35,7 @@ pending -> ready -> specifying -> implementing -> validating -> completed
 any active state -> blocked | failed | cancelled
 ```
 
-The commands set `ready` and `pending` when synchronizing and the final statuses through `checkpoint` and `finish`; the intermediate statuses are recorded by the orchestrator when it tracks them. `jotta sync-tasks` marks a task `ready` when all its dependencies are completed, merged or completed locally, and `pending` otherwise. `jotta prepare` refuses a task whose dependencies are not done.
+The commands set `ready` and `pending` when synchronizing and the final statuses through `checkpoint` and `finish`; the intermediate statuses are recorded by the orchestrator when it tracks them. `jotta sync-tasks` marks a task `ready` when all its dependencies are completed, merged or completed locally, and `pending` otherwise. `jotta prepare` refuses a task whose dependencies are not done. [`jotta loop`](./loop.md) sets `in-progress` after a failed attempt that it will retry.
 
 ## Evidence
 
