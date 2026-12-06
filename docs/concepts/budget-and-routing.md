@@ -60,6 +60,21 @@ Budget: continue at 8.5% (execution, measured)
 
 When no transcript of the run can be measured, it shows the estimates recorded per stage instead. `jotta status --json` prints the same data, with `measured.by_task_stage`, `measured.by_task`, `measured.by_model`, the estimated `usage_by_stage` and the budget decision.
 
+### Context targets
+
+`context.phase_targets` in `.jotta/config.yaml` sets how many context tokens each task should read in each stage:
+
+| Stage | Target |
+|---|---|
+| `planning` | 200000 |
+| `research` | 150000 |
+| `spec` | 150000 |
+| `implementation` | 800000 |
+| `quality` | 150000 |
+| `review` | 200000 |
+
+The context of a stage is its input, cache read and cache creation tokens, summed over the requests of the task in that stage. `jotta prepare` writes the target of the role's stage in the packet's `context_target`, so the agent knows its share. `jotta status --json` lists every task and stage in `context`, and `jotta status` prints a line starting with "Over the context target" for each one that read more than its target. A target set to `null` is not checked. The targets only report; they never block a task.
+
 ### Measured usage in the budget
 
 `jotta prepare` and `jotta checkpoint` measure the current run before the guard decides: they sum the transcript messages inside the run's task periods and store them in `.jotta/runtime/state/usage.json` under `measured`, with `measurement: measured`. The guard then uses the measured values:
