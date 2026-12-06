@@ -131,3 +131,25 @@ def test_a_broken_budget_policy_does_not_hide_the_status(project: Path, capsys: 
     assert jotta(project, "status") == 0
     assert "Budget: unavailable; check .jotta/policy/budget.json" in capsys.readouterr().out
     assert status_json(project, capsys)["budget"] is None
+
+
+def test_the_status_compares_each_stage_with_its_context_target(
+    worked: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = worked / ".jotta" / "config.yaml"
+    config.write_text(
+        config.read_text(encoding="utf-8").replace("implementation: 800000", "implementation: 10000"), encoding="utf-8"
+    )
+    rows = {(row["task"], row["stage"]): row for row in status_json(worked, capsys)["context"]}
+    assert rows[("F01", "implementation")] == {
+        "task": "F01",
+        "stage": "implementation",
+        "tokens": 50_000,
+        "target": 10_000,
+        "over": True,
+    }
+    assert rows[("F01", "review")]["over"] is False
+    assert jotta(worked, "status") == 0
+    text = capsys.readouterr().out
+    assert "Over the context target: F01 implementation read 50,000 tokens, target 10,000" in text
+    assert "F01 review" not in text.split("Over the context target")[-1]

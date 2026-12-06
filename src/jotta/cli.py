@@ -11,7 +11,21 @@ from typing import TYPE_CHECKING
 from jotta import __version__
 from jotta.adapters.permissions import PROFILES
 from jotta.budget import guard
-from jotta.commands import adapter, doctor, evals, gates, install, loop, run, scope, session, status, tasks, usage
+from jotta.commands import (
+    adapter,
+    doctor,
+    evals,
+    gates,
+    install,
+    loop,
+    research,
+    run,
+    scope,
+    session,
+    status,
+    tasks,
+    usage,
+)
 from jotta.core.paths import ProjectNotFoundError, ProjectPaths, find_root
 from jotta.hooks import command as hook_command
 from jotta.isolation import orca
@@ -221,6 +235,14 @@ def _add_session_command(subparsers: SubParsers) -> None:
     start.add_argument("--format", choices=["json", "markdown"], default="json")
 
 
+def _add_research_command(subparsers: SubParsers) -> None:
+    research_parser = subparsers.add_parser("research", help="Check the research a lean spec reads before it starts.")
+    research_parser.set_defaults(handler=lambda args, paths: research.run(paths, args))
+    sub = research_parser.add_subparsers(dest="research_command", required=True, metavar="<research-command>")
+    check = sub.add_parser("check", help="Validate .planning/research/<feature>.md: sections, references and size.")
+    check.add_argument("task", help="the feature id, such as F01")
+
+
 def _add_loop_command(subparsers: SubParsers) -> None:
     loop_parser = subparsers.add_parser(
         "loop", help="Work through the ready tasks, launching the agent unattended once per attempt."
@@ -369,6 +391,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_scope_commands(subparsers)
     _add_session_command(subparsers)
     _add_loop_command(subparsers)
+    _add_research_command(subparsers)
     _add_adapter_command(subparsers)
     _add_usage_command(subparsers)
     _add_eval_command(subparsers)
