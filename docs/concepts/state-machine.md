@@ -12,7 +12,9 @@ All files live under `.jotta/runtime/` in the project and are ignored by Git. No
 | `state/tasks.json` | One entry per PRD feature with dependencies, wave, status and evidence | `sync-tasks`, `checkpoint`, `finish` |
 | `state/usage.json` | Token and cost usage per stage, provider usage, reservations and budget authorization | `budget`, `checkpoint`, `finish` |
 | `state/progress.md` | Tasks grouped by status, for people | `progress` |
-| `state/loop.json` | The last `jotta loop`: its settings, every attempt with its outcome, gate receipt and log, the completed tasks and why it stopped | `loop` |
+| `state/loop.json` | The last `jotta loop`: its settings, every attempt with its outcome, gate receipt and log, the completed and blocked tasks, the scope checks and why it stopped | `loop` |
+| `state/loop-summary.md` | The last loop for people: what ran, why it stopped, the measured usage and what to do next | `loop` |
+| `reviews/<scope>-final-qa.json` | The final QA review of a wave or the product, with its verdict and findings | The QA reviewer the loop launches |
 | `context/<task>-<role>.json` | The compact context packet for one task and role | `prepare` |
 | `receipts/` and `logs/` | Quality receipts and full command output | `quality` |
 

@@ -25,7 +25,7 @@ Use it for a complete product, the next wave or a PRD feature.
 4. Deliver according to the profile. Lean keeps one worktree for the scope, runs the `full` quality profile and `final-qa`, then opens one cumulative pull request. Strict allows feature-level pull requests and reviews. Manual classic follows the G1 to G4 contract.
 5. Run `jotta finish` when the scope is merged, completed locally, blocked, failed or cancelled. Cleanup requires a confirmed merge SHA and a clean worktree.
 
-To run the ready tasks without a person between them, use [`jotta loop`](./loop.md), which prepares each task, launches a fresh agent process per attempt, runs the gate and checkpoints the result.
+To run the ready tasks without a person between them, use [`jotta loop`](./loop.md), which prepares each task, launches a fresh agent process per attempt, runs the gate and checkpoints the result. With `--wave`, it ends the wave with the `full` profile and a read-only final QA review, and it stops on a human gate, the budget, an iteration limit or a task that keeps failing.
 
 ## Change
 
