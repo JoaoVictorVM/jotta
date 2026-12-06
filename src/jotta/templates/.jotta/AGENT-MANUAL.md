@@ -23,6 +23,10 @@ Every session starts from a verified state. When the `SessionStart` hook is acti
 - `unverified`: the smoke profile has no commands. Tell the user and configure it before relying on the project state.
 - `green`: continue from the progress and the recent commits instead of exploring the repository again.
 
+## Inside `jotta loop`
+
+When the prompt says you run inside `jotta loop`, `prepare` already ran for the task it names. Implement only that task from its context packet, do not prepare or change other tasks, and do not commit. On a retry, start from the files as the previous attempt left them and fix the reported failure first. Finish with `jotta checkpoint --status completed` once the quality gates pass, or with `jotta checkpoint --status blocked --blocker "<gate>: <reason>"` when a human gate applies, then stop. The loop runs the gate again from the pinned gates and retries the task when it fails.
+
 ## Runtime cycle
 
 1. Run `jotta doctor` once at the start.
