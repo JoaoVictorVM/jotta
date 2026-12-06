@@ -11,7 +11,7 @@ Use for a complete product, next wave or PRD feature. Resolve `scope`, `interact
 
 ## Per feature
 
-1. Generate a missing spec and plan with `spec-writer` under the active profile.
+1. In lean, when the project already has code, map it first: `jotta prepare <task> --role researcher`, the `research` skill and `jotta research check <task>`. Then generate a missing spec and plan with `spec-writer` under the active profile, reading the research instead of exploring the code again.
 2. Implement with one writer in the assigned checkout.
 3. Run the profile validation: `smoke` for lean, exhaustive phase and feature validation for strict.
 4. Commit compact semantic units. In lean, prefer one feature commit and split only when rollback value is clear.

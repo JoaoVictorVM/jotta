@@ -27,6 +27,7 @@ This file is only the harness index. Read the smallest applicable set of documen
 | Create or revise PRD | `.jotta/skills/prd-writer/SKILL.md` |
 | Coordinate product execution | `.jotta/skills/product-orchestrator/SKILL.md` |
 | Classify an unplanned change | `.jotta/skills/change-intake/SKILL.md` |
+| Map existing code before a lean spec | `.jotta/skills/research/SKILL.md` |
 | Create feature spec and plan | `.jotta/skills/spec-writer/SKILL.md` |
 | Implement planned work | `.jotta/skills/implement-feature/SKILL.md` |
 | Final or high-risk QA | `.jotta/skills/final-qa/SKILL.md` |
