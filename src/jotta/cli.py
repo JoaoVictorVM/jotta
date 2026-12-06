@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from jotta import __version__
 from jotta.adapters.permissions import PROFILES
 from jotta.budget import guard
-from jotta.commands import adapter, doctor, evals, gates, install, run, scope, session, status, tasks, usage
+from jotta.commands import adapter, doctor, evals, gates, install, loop, run, scope, session, status, tasks, usage
 from jotta.core.paths import ProjectNotFoundError, ProjectPaths, find_root
 from jotta.hooks import command as hook_command
 from jotta.isolation import orca
@@ -94,7 +94,7 @@ def _add_lifecycle_commands(subparsers: SubParsers) -> None:
 
     checkpoint = subparsers.add_parser("checkpoint", help="Record a finished task with its quality evidence.")
     checkpoint.add_argument("--task")
-    checkpoint.add_argument("--status", choices=["completed", "blocked", "failed"], default="completed")
+    checkpoint.add_argument("--status", choices=["completed", "in-progress", "blocked", "failed"], default="completed")
     checkpoint.add_argument("--evidence")
     checkpoint.add_argument("--blocker")
     _add_usage_arguments(checkpoint)
@@ -221,6 +221,32 @@ def _add_session_command(subparsers: SubParsers) -> None:
     start.add_argument("--format", choices=["json", "markdown"], default="json")
 
 
+def _add_loop_command(subparsers: SubParsers) -> None:
+    loop_parser = subparsers.add_parser(
+        "loop", help="Work through the ready tasks, launching the agent unattended once per attempt."
+    )
+    loop_parser.add_argument("--agent", choices=loop.AGENTS, default="claude")
+    loop_parser.add_argument("--model", help="model for every attempt; defaults to the route prepare resolves")
+    loop_parser.add_argument("--profile", help="execution profile; defaults to defaults.execution_profile")
+    loop_parser.add_argument(
+        "--retries", type=int, help="retries of a failed task; defaults to orchestration.implementation_retries"
+    )
+    loop_parser.add_argument("--gate", help="quality profile run after each attempt; defaults to the completion one")
+    loop_parser.add_argument(
+        "--timeout", type=float, default=loop.DEFAULT_TIMEOUT, help="seconds before an attempt is stopped"
+    )
+    loop_parser.add_argument("--max-tasks", type=int, help="stop after completing this many tasks")
+    loop_parser.add_argument("--skip-init", action="store_true", help="do not run the init script at the start")
+    loop_parser.add_argument(
+        "--agent-arg",
+        action="append",
+        default=[],
+        metavar="ARG",
+        help="extra argument for the agent command; write --agent-arg=--flag for one that starts with a dash",
+    )
+    loop_parser.set_defaults(handler=lambda args, paths: loop.run(paths, args))
+
+
 def _add_usage_command(subparsers: SubParsers) -> None:
     usage_parser = subparsers.add_parser(
         "usage", help="Measure tokens and cost from the local Claude Code and Codex session transcripts."
@@ -339,6 +365,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_orca_commands(subparsers)
     _add_scope_commands(subparsers)
     _add_session_command(subparsers)
+    _add_loop_command(subparsers)
     _add_adapter_command(subparsers)
     _add_usage_command(subparsers)
     _add_eval_command(subparsers)
