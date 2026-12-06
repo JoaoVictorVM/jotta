@@ -23,7 +23,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -32,6 +31,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from jotta import __version__
+from jotta.core.config import yaml_section
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, default_run, load_json
 from jotta.telemetry import measure
@@ -44,7 +44,6 @@ TIMEOUT_SECONDS = 10.0
 PROVIDERS = {"claude": "anthropic", "codex": "openai"}
 SPAN_KIND_INTERNAL = 1
 STATUS_ERROR = 2
-KEY_VALUE = re.compile(r"^(\s*)([A-Za-z0-9_.-]+):\s*(.*?)\s*$")
 
 
 class OtelError(Exception):
@@ -57,26 +56,6 @@ class OtelConfig:
     endpoint: str = DEFAULT_ENDPOINT
     service_name: str = DEFAULT_SERVICE
     headers: dict[str, str] = field(default_factory=dict)
-
-
-def yaml_section(text: str, *keys: str) -> dict[str, str]:
-    """The scalar values directly under the nested mapping ``keys`` of a simple block-style YAML document."""
-    path: list[tuple[int, str]] = []
-    values: dict[str, str] = {}
-    for line in text.splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        match = KEY_VALUE.match(line.split(" #", 1)[0])
-        if match is None:
-            continue
-        indent, key, value = len(match.group(1)), match.group(2), match.group(3)
-        while path and path[-1][0] >= indent:
-            path.pop()
-        if tuple(name for _, name in path) == keys and value:
-            values[key] = value.strip("\"'")
-        if not value:
-            path.append((indent, key))
-    return values
 
 
 def parse_headers(value: str) -> dict[str, str]:
