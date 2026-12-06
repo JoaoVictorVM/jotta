@@ -8,7 +8,8 @@ import re
 from datetime import datetime, timezone
 
 from jotta.budget import guard
-from jotta.core.context import estimate_tokens
+from jotta.core import research as research_phase
+from jotta.core.context import estimate_tokens, phase_targets
 from jotta.core.git import in_git, run_git
 from jotta.core.paths import ProjectPaths
 from jotta.core.prd import feature_folder, feature_for, prd_excerpt
@@ -35,12 +36,14 @@ PROFILES = {"manual-classic", "lean", "strict"}
 DONE_STATUSES = {"merged", "completed-local", "completed"}
 EXIT_INVALID = 2
 ROLE_ROUTES = {
+    "researcher": "spec-writer",
     "spec-author": "spec-writer",
     "qa-reviewer": "final-qa",
     "orchestrator": "product-orchestrator",
 }
 ROLE_STAGES = {
     "orchestrator": "planning",
+    "researcher": "research",
     "spec-author": "spec",
     "implementer": "implementation",
     "qa-reviewer": "quality",
@@ -136,6 +139,11 @@ def prepare(paths: ProjectPaths, args: argparse.Namespace) -> int:
         if smoke["status"] in freshness.BLOCKING:
             print_json({"status": "blocked", "task": task["id"], "smoke": smoke})
             return 1
+    research = research_phase.check(paths, feature) if feature else None
+    if research and args.role == "spec-author" and effective_profile == "lean" and research_phase.required(research):
+        print_json({"status": "blocked", "task": task["id"], "research": research})
+        return 1
+    stage = ROLE_STAGES.get(args.role, "implementation")
     packet: JSONDict = {
         "schema_version": 1,
         "task": task,
@@ -147,6 +155,8 @@ def prepare(paths: ProjectPaths, args: argparse.Namespace) -> int:
         "risk": risk,
         "budget": budget,
         "smoke": smoke,
+        "research": research,
+        "context_target": {"stage": stage, "tokens": phase_targets(paths).get(stage)},
         "model_route": model_route,
         "control_root": str(paths.root),
         "prd_excerpt": excerpt,
@@ -236,7 +246,7 @@ def prepare(paths: ProjectPaths, args: argparse.Namespace) -> int:
         write_json_atomic(packet_path, packet)
 
     write_json_atomic(paths.run, run)
-    open_period(paths, str(task["id"]), run.get("run_id"), ROLE_STAGES.get(args.role, "implementation"))
+    open_period(paths, str(task["id"]), run.get("run_id"), stage)
     print_json(
         {
             "status": run["status"],
@@ -245,6 +255,7 @@ def prepare(paths: ProjectPaths, args: argparse.Namespace) -> int:
             "risk": risk,
             "budget": budget,
             "smoke": smoke,
+            "research": research,
             "model_route": model_route,
             "requires_worktree": requires_worktree,
             "workers": run["workers"],

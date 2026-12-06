@@ -9,7 +9,7 @@ Each run becomes one trace:
 ```text
 jotta.run                        run id, status, profile, total tokens and cost
   jotta.feature                  one per task, such as F01
-    jotta.stage                  one per stage: planning, spec, implementation, quality, review
+    jotta.stage                  one per stage: planning, research, spec, implementation, quality, review
       chat claude-opus-5-5       one generation per model, with its tokens and cost
 ```
 

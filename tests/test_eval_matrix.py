@@ -156,9 +156,9 @@ def test_markdown_and_dated_folders(tmp_path: Path) -> None:
     summary = matrix.summarize(rows, repeat=1, created_at="2026-11-29T12:00:00Z")
     text = matrix.markdown(summary)
     assert text.startswith("# Eval results, 2026-11-29\n")
-    assert "| claude | m1 | lean | 0/1 | 0% | $0.2500 | 60 s | 2000 | 2 | " in text
+    assert "| claude | m1 | lean | auto | 0/1 | 0% | $0.2500 | 60 s | 2000 | 2 | " in text
     assert "human-gate:authentication-model-change (1), risk-elevation (1)" in text
-    assert "| claude | m1 | strict | 1/1 | 100% | $0.2500 | 120 s | 2000 | 0 | none |" in text
+    assert "| claude | m1 | strict | auto | 1/1 | 100% | $0.2500 | 120 s | 2000 | 0 | none |" in text
     assert "| tasks-api-f04-token-auth | 0/1 | 1/1 |" in text
     first = matrix.write_results(summary, tmp_path / "results")
     second = matrix.write_results(summary, tmp_path / "results")
@@ -323,7 +323,7 @@ def test_eval_matrix_command_writes_the_summary(
     )
     assert code == 0
     out = capsys.readouterr().out
-    assert "| claude | m1 | lean | 0/1 |" in out
+    assert "| claude | m1 | lean | auto | 0/1 |" in out
     assert seen["max_cost"] == 0.3
     assert seen["models"] == ["m1"]
     assert seen["profiles"] == ["lean", "strict"]

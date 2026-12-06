@@ -52,10 +52,21 @@ review:
   strict_spec: always
   strict_code: per-feature
 
+planning:
+  research: auto
+  research_max_tokens: 1500
+
 context:
   include_full_prd: false
   include_full_state: false
   max_estimated_tokens: 15000
+  phase_targets:
+    planning: 200000
+    research: 150000
+    spec: 150000
+    implementation: 800000
+    quality: 150000
+    review: 200000
 
 budget:
   policy: .jotta/policy/budget.json

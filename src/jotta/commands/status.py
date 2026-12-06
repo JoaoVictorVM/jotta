@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from jotta.budget import guard
-from jotta.core.context import profile_token_estimates
+from jotta.core.context import context_tokens, phase_targets, profile_token_estimates
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, default_run, default_usage, load_json, print_json
 from jotta.telemetry import measure
 
-STAGE_ORDER = ("planning", "spec", "implementation", "quality", "review", "unassigned")
+STAGE_ORDER = ("planning", "research", "spec", "implementation", "quality", "review", "unassigned")
 COLUMNS = (
     ("Feature", "task"),
     ("Stage", "stage"),
@@ -30,6 +30,23 @@ def measured_rows(report: JSONDict) -> list[JSONDict]:
     for task, stages in report["by_task_stage"].items():
         for stage in sorted(stages, key=stage_key):
             rows.append({"task": task, "stage": stage, **stages[stage]})
+    return rows
+
+
+def context_rows(report: JSONDict, targets: dict[str, int | None]) -> list[JSONDict]:
+    """The tokens each task read in each stage, against the stage's target in ``context.phase_targets``."""
+    rows = []
+    for row in measured_rows(report):
+        tokens, target = context_tokens(row), targets.get(row["stage"])
+        rows.append(
+            {
+                "task": row["task"],
+                "stage": row["stage"],
+                "tokens": tokens,
+                "target": target,
+                "over": target is not None and tokens > target,
+            }
+        )
     return rows
 
 
@@ -107,6 +124,7 @@ def collect(paths: ProjectPaths) -> JSONDict:
         "measured": measured,
         "usage_by_stage": usage.get("by_stage", {}),
         "budget": budget,
+        "context": context_rows(measured, phase_targets(paths)) if measured else [],
         "token_estimates": profile_token_estimates(paths.skills),
     }
 
@@ -126,6 +144,12 @@ def render(data: JSONDict) -> list[str]:
         if measured["unpriced_models"]:
             models = ", ".join(measured["unpriced_models"])
             lines.append(f"No price in pricing.json for {models}: cost shown as - when unknown, * when partial.")
+        for row in data["context"]:
+            if row["over"]:
+                lines.append(
+                    f"Over the context target: {row['task']} {row['stage']} read {row['tokens']:,} tokens, "
+                    f"target {row['target']:,} (context.phase_targets in config.yaml)."
+                )
     else:
         rows = estimated_rows({"by_stage": data["usage_by_stage"]})
         lines.append("Usage estimated: no transcript of this run could be measured.")

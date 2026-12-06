@@ -50,7 +50,7 @@ SHELL_DENY = (
     "* -m jotta scope allow*",
 )
 READ_ONLY_ROLES = {"reviewer", "qa-reviewer"}
-NO_SHELL_ROLES = READ_ONLY_ROLES | {"spec-author"}
+NO_SHELL_ROLES = READ_ONLY_ROLES | {"researcher", "spec-author"}
 
 
 def opencode_dir(paths: ProjectPaths) -> Path:

@@ -3,11 +3,11 @@
 ## Concepts
 
 - [Architecture](./concepts/architecture.md): the package, the installed harness and the principles behind them.
-- [Workflows](./concepts/workflows.md): how product, change and quality requests are handled.
+- [Workflows](./concepts/workflows.md): how product, change and quality requests are handled, and the research that comes before a lean spec in a project with code.
 - [Profiles](./concepts/profiles.md): `manual-classic`, `lean` and `strict`, and when each one applies.
 - [Guides and sensors](./concepts/guides-and-sensors.md): what steers the agent before it acts and what checks it afterwards.
 - [State machine](./concepts/state-machine.md): runtime files, run and task states, and evidence.
-- [Budget and routing](./concepts/budget-and-routing.md): budget gates and model selection.
+- [Budget and routing](./concepts/budget-and-routing.md): budget gates, context targets per stage and model selection.
 - [OpenTelemetry export](./concepts/opentelemetry.md): a run's measured usage as a trace, with Langfuse and Claude Code setup.
 - [Loop](./concepts/loop.md): `jotta loop`, which works through the ready tasks of a wave with one fresh agent process per attempt, checks the finished wave and stops on gates, budget and limits.
 - [Hooks](./concepts/hooks.md): the checks that run before each tool call and block forbidden actions.

@@ -138,13 +138,6 @@ def test_the_config_is_off_by_default_and_the_environment_wins(project: Path) ->
     assert otel.load_config(paths, environ).endpoint == "http://collector:4318/v1/traces"
 
 
-def test_yaml_section_reads_only_the_nested_mapping() -> None:
-    text = (
-        "otel:\n  enabled: true\ntelemetry:\n  enabled: true\n  otel:\n    enabled: 'true'\n    x: 1 # note\nnext: 2\n"
-    )
-    assert otel.yaml_section(text, "telemetry", "otel") == {"enabled": "true", "x": "1"}
-
-
 def test_a_run_becomes_one_trace_of_features_stages_and_models(
     worked: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

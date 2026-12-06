@@ -85,14 +85,17 @@ def test_prepare_workspace_solves_the_dependencies_and_installs_jotta(tmp_path: 
     pricing = tmp_path / "pricing.json"
     pricing.write_text(json.dumps({"models": {"claude-*": {"input": 3.0, "output": 15.0}}}), encoding="utf-8")
     workspace = tmp_path / "workspace"
-    prepare_workspace(BY_ID["tasks-api-f03-tags"], CASES, EVALS, workspace, "strict", pricing)
+    prepare_workspace(BY_ID["tasks-api-f03-tags"], CASES, EVALS, workspace, "strict", pricing, research="off")
     assert git_log(workspace) == [runner.FIRST_COMMIT]
     paths = ProjectPaths(workspace)
     tasks = {task["id"]: task["status"] for task in load_json(paths.tasks, {})["tasks"]}
     assert tasks["F01"] == "completed"
     assert tasks["F03"] != "completed"
     assert 'query.get("done")' in (workspace / "src" / "tasks_api" / "app.py").read_text(encoding="utf-8")
-    assert "execution_profile: strict" in (paths.harness / "config.yaml").read_text(encoding="utf-8")
+    config = (paths.harness / "config.yaml").read_text(encoding="utf-8")
+    assert "execution_profile: strict" in config
+    research = [line for line in config.splitlines() if line.lstrip().startswith("research:")]
+    assert research == ["  research: off", "    research: 150000"]
     assert json.loads((paths.policy / "pricing.json").read_text(encoding="utf-8"))["models"]
     assert not (workspace / ".git" / "refs" / "heads" / "references").exists()
     assert subprocess.run(["git", "status", "--porcelain"], cwd=workspace, capture_output=True, text=True).stdout == ""
@@ -129,6 +132,8 @@ def test_a_scripted_agent_runs_a_case_end_to_end(tmp_path: Path) -> None:
     assert result["state"]["checkpoints"]["F01"] == 1
     assert result["usage"]["totals"]["input_tokens"] == 1000
     assert result["usage"]["totals"]["estimated_cost_usd"] == pytest.approx(0.021)
+    # The transcript predates the task periods, so its messages belong to no stage.
+    assert (result["research"], list(result["usage"]["by_stage"])) == ("auto", ["unassigned"])
     folder = Path(result["folder"])
     assert json.loads((folder / "result.json").read_text(encoding="utf-8")) == result
     assert "done" in (folder / "agent.log").read_text(encoding="utf-8")

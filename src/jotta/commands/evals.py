@@ -78,6 +78,7 @@ def run(args: argparse.Namespace) -> int:
             profile=args.profile,
             timeout=args.timeout,
             pricing=Path(args.pricing).resolve() if args.pricing else None,
+            research=args.research,
             judge=run_judge(args, evals, sandbox),
         )
     except CaseError as exc:
@@ -110,6 +111,7 @@ def matrix(args: argparse.Namespace) -> int:
             eval_judge.load_rubrics(evals / "judges")
         models = list(dict.fromkeys(args.model))
         profiles = list(dict.fromkeys(args.profile or ["lean", "strict"]))
+        research_modes = list(dict.fromkeys(args.research or ["auto"]))
         image = args.image or build_image(evals.parent, evals)
         sandbox = DockerSandbox(image)
         rows = eval_matrix.run_matrix(
@@ -124,12 +126,17 @@ def matrix(args: argparse.Namespace) -> int:
             repeat=args.repeat,
             timeout=args.timeout,
             pricing=Path(args.pricing).resolve() if args.pricing else None,
+            research_modes=research_modes,
             progress=eval_matrix.stderr,
             judge=run_judge(args, evals, sandbox),
             max_cost=args.max_cost,
         )
         planned = eval_matrix.planned_runs(
-            selected=len(selected), models=len(models), profiles=len(profiles), repeat=args.repeat
+            selected=len(selected),
+            models=len(models),
+            profiles=len(profiles),
+            repeat=args.repeat,
+            research_modes=len(research_modes),
         )
         summary_data = eval_matrix.summarize(rows, repeat=args.repeat, planned=planned, max_cost=args.max_cost)
         folder = eval_matrix.write_results(

@@ -29,12 +29,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
 
+from jotta.core.context import context_tokens, phase_targets
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, load_json, write_json_atomic
 from jotta.evals.cases import CaseError
 from jotta.evals.verify import reference_patches, verify_case
 from jotta.telemetry.transcripts import Usage, parse_file
-from jotta.telemetry.usage import load_pricing, summarize
+from jotta.telemetry.usage import load_periods, load_pricing, summarize
 
 AGENTS = ("claude", "codex")
 DESTINATION = "local"
@@ -50,6 +51,9 @@ IGNORED = shutil.ignore_patterns("__pycache__", ".pytest_cache", ".mypy_cache", 
 IMAGE_FILES = ("pyproject.toml", "README.md", "LICENSE")
 GIT_IDENTITY = ("-c", "user.name=Jotta Eval", "-c", "user.email=eval@jotta.invalid", "-c", "core.autocrlf=false")
 FIRST_COMMIT = "chore: estado inicial do fixture"
+RESEARCH_MODES = ("auto", "off")
+# Only the planning.research key: the research target under context.phase_targets is indented deeper.
+RESEARCH_KEY = re.compile(r"(?m)^(  research:[ \t]*)(auto|off)\b")
 
 
 @dataclass(frozen=True)
@@ -110,11 +114,18 @@ def agent_command(agent: str, model: str, prompt: str) -> list[str]:
 
 
 def prepare_workspace(
-    case: JSONDict, cases: list[JSONDict], evals: Path, workspace: Path, profile: str, pricing: Path | None = None
+    case: JSONDict,
+    cases: list[JSONDict],
+    evals: Path,
+    workspace: Path,
+    profile: str,
+    pricing: Path | None = None,
+    research: str = "auto",
 ) -> None:
     """The fixture with the case's dependencies solved and Jotta installed, as the first commit of a repository.
 
-    ``pricing`` replaces the installed ``.jotta/policy/pricing.json``, which ships without prices.
+    ``pricing`` replaces the installed ``.jotta/policy/pricing.json``, which ships without prices. ``research`` sets
+    ``planning.research`` in ``config.yaml``, so a matrix can compare a lean spec with and without the research phase.
     """
     shutil.copytree(evals / "fixtures" / case["fixture"], workspace, ignore=IGNORED)
     git(workspace, "init", "-q")
@@ -136,9 +147,8 @@ def prepare_workspace(
     write_json_atomic(paths.tasks, tasks)
     config = paths.harness / "config.yaml"
     text = config.read_text(encoding="utf-8")
-    config.write_text(
-        re.sub(r"(?m)^(\s*execution_profile:\s*)\S+", rf"\g<1>{profile}", text), encoding="utf-8", newline="\n"
-    )
+    text = re.sub(r"(?m)^(\s*execution_profile:\s*)\S+", rf"\g<1>{profile}", text)
+    config.write_text(RESEARCH_KEY.sub(rf"\g<1>{research}", text), encoding="utf-8", newline="\n")
     if pricing is not None:
         shutil.copyfile(pricing, paths.policy / "pricing.json")
     git(workspace, "add", "-A")
@@ -166,14 +176,32 @@ def collect_usage(home: Path, workspace: Path) -> JSONDict:
     """Tokens and estimated cost of the run, priced with the project's ``pricing.json``."""
     found = transcripts(home)
     records: list[Usage] = [record for agent, path in found for record in parse_file(path, agent)]
-    report = summarize(records, load_pricing(ProjectPaths(workspace)))
+    paths = ProjectPaths(workspace)
+    report = summarize(records, load_pricing(paths), load_periods(paths))
     return {
         "transcripts": len(found),
         "sessions": report["sessions"],
         "totals": report["totals"],
         "by_model": report["by_model"],
+        "by_stage": stage_usage(report["by_task_stage"], phase_targets(paths)),
         "unpriced_models": report["unpriced_models"],
     }
+
+
+def stage_usage(by_task_stage: JSONDict, targets: dict[str, int | None]) -> JSONDict:
+    """Tokens read and cost per stage over every task, with the stage's context target per task."""
+    stages: JSONDict = {}
+    for task_stages in by_task_stage.values():
+        for stage, totals in task_stages.items():
+            entry = stages.setdefault(stage, {"tokens": 0, "estimated_cost_usd": 0.0, "tasks": 0, "over_target": 0})
+            tokens = context_tokens(totals)
+            target = targets.get(stage)
+            entry["tokens"] += tokens
+            entry["estimated_cost_usd"] = round(entry["estimated_cost_usd"] + totals["estimated_cost_usd"], 6)
+            entry["tasks"] += 1
+            entry["target_per_task"] = target
+            entry["over_target"] += 1 if target is not None and tokens > target else 0
+    return dict(sorted(stages.items()))
 
 
 def state_snapshot(workspace: Path) -> JSONDict:
@@ -235,6 +263,7 @@ def run_case(
     profile: str,
     timeout: float,
     pricing: Path | None = None,
+    research: str = "auto",
     command_for: Callable[[str, str, str], list[str]] = agent_command,
     judge: Callable[[JSONDict, Path, Path], JSONDict] | None = None,
 ) -> JSONDict:
@@ -245,13 +274,14 @@ def run_case(
     the real one.
     """
     started = datetime.now(timezone.utc)
-    slug = re.sub(r"[^a-z0-9.-]+", "-", f"{agent}-{model}-{profile}".lower())
+    variant = "" if research == "auto" else f"-research-{research}"
+    slug = re.sub(r"[^a-z0-9.-]+", "-", f"{agent}-{model}-{profile}{variant}".lower())
     run_id = f"{started.strftime('%Y%m%dT%H%M%SZ')}-{case['id']}-{slug}-{uuid.uuid4().hex[:6]}"
     folder = output / run_id
     workspace = folder / "workspace"
     home = folder / "home"
     home.mkdir(parents=True)
-    prepare_workspace(case, cases, evals, workspace, profile, pricing)
+    prepare_workspace(case, cases, evals, workspace, profile, pricing, research)
     prompt = envelope(case, profile)
     (folder / "prompt.txt").write_text(prompt, encoding="utf-8")
     execution = sandbox.run(
@@ -268,6 +298,7 @@ def run_case(
         "agent": agent,
         "model": model,
         "profile": profile,
+        "research": research,
         "destination": DESTINATION,
         "started_at": started.isoformat(timespec="seconds").replace("+00:00", "Z"),
         "duration_seconds": round(execution.seconds, 1),

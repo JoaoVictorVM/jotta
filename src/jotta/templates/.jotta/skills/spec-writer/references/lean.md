@@ -4,7 +4,9 @@ Use only for a complete `HARNESS_RUN` with `profile: lean`.
 
 ## Inputs
 
-Read the prepared context packet, the target feature excerpt, current code patterns listed by the packet and existing dependency outcomes. Open additional project files only when a concrete decision cannot be made from those inputs. Do not rescan the whole repository and do not repeat discovery already recorded for the current wave.
+Read the prepared context packet, the target feature excerpt, the research file in `research.path` and existing dependency outcomes. The research already maps the files, lines, patterns and decisions of the existing code: build on it and open a project file only when a concrete decision needs a detail the research does not give. Do not rescan the repository and do not repeat discovery already recorded for the current wave.
+
+In a project that already has code, `jotta prepare --role spec-author` refuses a lean spec until the research exists and `jotta research check <task>` passes. Run the `research` skill first.
 
 ## Output
 

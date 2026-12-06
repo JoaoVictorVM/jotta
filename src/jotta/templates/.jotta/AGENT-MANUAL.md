@@ -29,6 +29,12 @@ When the prompt says you run inside `jotta loop`, `prepare` already ran for the 
 
 When the prompt makes you the final QA reviewer of a wave or the product, follow the `final-qa` skill and the `qa-reviewer` role, stay read-only, and write the review as JSON to the file the prompt names: `verdict` is `approved` only when no blocking finding remains, otherwise `changes-requested`. Do not edit code, commit or change the task state.
 
+## Research before a lean spec
+
+In a project that already has code, a lean spec starts from a research file instead of exploring the repository. Run `jotta prepare <task> --role researcher`, follow the `research` skill to write `.planning/research/<feature>.md` with the files and lines, patterns and decisions the feature depends on, and run `jotta research check <task>` until it passes. `jotta prepare <task> --role spec-author` refuses a lean spec while the research is missing or invalid. The spec and the implementation then read the research first and open a file only for a detail it does not give.
+
+Each phase has a context target in `context.phase_targets`: the tokens the model should read for one task in that phase. `jotta status` shows a phase that went over it; when one does, read less, not more.
+
 ## Runtime cycle
 
 1. Run `jotta doctor` once at the start.

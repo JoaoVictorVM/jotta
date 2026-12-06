@@ -54,6 +54,7 @@ READ_ONLY_TOOLS = "Read, Grep, Glob"
 AGENT_TOOLS = {
     "reviewer": READ_ONLY_TOOLS,
     "qa-reviewer": READ_ONLY_TOOLS,
+    "researcher": "Read, Grep, Glob, Write, Edit",
     "spec-author": "Read, Grep, Glob, Write, Edit",
 }
 

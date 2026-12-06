@@ -101,6 +101,7 @@ jotta eval matrix --model claude-sonnet-5-5 --model claude-opus-5-5 --repeat 3 -
 ```
 
 - `--profile` is repeatable and defaults to `lean` and `strict`.
+- `--research` is repeatable and takes `auto` or `off`. It sets `planning.research` in each workspace, so `--research auto --research off` compares the same cases with and without the research phase. A combination with `off` is labeled `research-off`.
 - `--case` limits the run to some cases.
 - `--max-cost` starts no new run once the agents and the judge have cost that many dollars. It needs `--pricing`, and a run that used a model without a price also stops the matrix, since its cost is unknown. The limit is checked between runs, so the last run can take the total past it.
 - The other options are those of `jotta eval run`.
@@ -113,7 +114,7 @@ The command writes two files to `results/<date>/`, or to `results/<date>-2/` whe
   - the result of each case per combination;
   - one compact row per run;
   - the planned runs, the cost limit, the total cost and, in `stopped`, why the limit stopped the matrix early.
-- `summary.md` holds the same summary as tables.
+- `summary.md` holds the same summary as tables, plus a "By stage" table with the mean tokens and cost of each stage (research, spec, implementation and the others) per combination, which shows where a research phase moves the cost.
 
 Both files are meant to be committed. They keep no local path; the run folders with the workspaces and transcripts stay under `--output`.
 

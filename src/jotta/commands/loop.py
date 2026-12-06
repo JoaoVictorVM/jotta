@@ -33,12 +33,12 @@ from jotta.adapters.permissions import active_profile
 from jotta.commands import loop_summary as summary
 from jotta.commands import session
 from jotta.commands.run import DONE_STATUSES, PROFILES
+from jotta.core.config import section
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, default_tasks, load_json, now, print_json, write_json_atomic
 from jotta.evals.runner import Execution
 from jotta.hooks.policy import load_gates
 from jotta.quality.runner import execute_profile
-from jotta.telemetry.otel import yaml_section
 
 AGENTS = ("claude", "codex")
 DEFAULT_RETRIES = 3
@@ -97,8 +97,7 @@ def launch(argv: list[str], prompt: str, root: Path, log: Path, timeout: float) 
 
 
 def orchestration(paths: ProjectPaths) -> dict[str, str]:
-    config = paths.harness / "config.yaml"
-    return yaml_section(config.read_text(encoding="utf-8") if config.is_file() else "", "orchestration")
+    return section(paths, "orchestration")
 
 
 def config_retries(paths: ProjectPaths) -> int:
