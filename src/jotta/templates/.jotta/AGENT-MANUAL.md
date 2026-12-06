@@ -27,6 +27,8 @@ Every session starts from a verified state. When the `SessionStart` hook is acti
 
 When the prompt says you run inside `jotta loop`, `prepare` already ran for the task it names. Implement only that task from its context packet, do not prepare or change other tasks, and do not commit. On a retry, start from the files as the previous attempt left them and fix the reported failure first. Finish with `jotta checkpoint --status completed` once the quality gates pass, or with `jotta checkpoint --status blocked --blocker "<gate>: <reason>"` when a human gate applies, then stop. The loop runs the gate again from the pinned gates and retries the task when it fails.
 
+When the prompt makes you the final QA reviewer of a wave or the product, follow the `final-qa` skill and the `qa-reviewer` role, stay read-only, and write the review as JSON to the file the prompt names: `verdict` is `approved` only when no blocking finding remains, otherwise `changes-requested`. Do not edit code, commit or change the task state.
+
 ## Runtime cycle
 
 1. Run `jotta doctor` once at the start.
