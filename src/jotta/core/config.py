@@ -12,6 +12,13 @@ from jotta.core.paths import ProjectPaths
 KEY_VALUE = re.compile(r"^(\s*)([A-Za-z0-9_.-]+):\s*(.*?)\s*$")
 
 
+def unquote(value: str) -> str:
+    """``value`` without the quotes around it, keeping quotes that only open or close part of it."""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'" and value[0] not in value[1:-1]:
+        return value[1:-1]
+    return value
+
+
 def yaml_section(text: str, *keys: str) -> dict[str, str]:
     """The scalar values directly under the nested mapping ``keys`` of a simple block-style YAML document."""
     path: list[tuple[int, str]] = []
@@ -26,7 +33,7 @@ def yaml_section(text: str, *keys: str) -> dict[str, str]:
         while path and path[-1][0] >= indent:
             path.pop()
         if tuple(name for _, name in path) == keys and value:
-            values[key] = value.strip("\"'")
+            values[key] = unquote(value)
         if not value:
             path.append((indent, key))
     return values

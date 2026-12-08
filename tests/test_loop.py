@@ -5,6 +5,7 @@ import json
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, load_json
 from jotta.evals.cases import load_cases
 from jotta.evals.runner import Execution
+from jotta.quality import app as app_runner
 
 REPO = Path(__file__).resolve().parents[1]
 EVALS = REPO / "evals"
@@ -30,6 +32,7 @@ GATE = "authentication-model-change: a person must approve the token model"
 # QA reviewer it writes an approving review, unless told otherwise.
 AGENT = """
 import json, re, subprocess, sys
+from collections.abc import Iterator
 from pathlib import Path
 
 prompt, plan, calls = sys.stdin.read(), json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2])
@@ -455,3 +458,92 @@ def test_the_command_validates_and_prints_the_state(
     assert jotta([*root, *flags, "--agent-arg=--verbose"]) == 0
     assert json.loads(capsys.readouterr().out) == {"status": "completed"}
     assert vars(seen[0]) == {"skip_init": True, "retries": 1, "wave": 1, "limit": 5, "qa": False}
+
+
+SERVE = f"{PYTHON} -m http.server {{port}} --bind 127.0.0.1 --directory site"
+CRASH_APP = f"{PYTHON} -c \"import sys; print('Error: cannot bind the database'); sys.exit(4)\""
+
+# A final QA reviewer that navigates the running app: it fetches the URL from its prompt and records the UI
+# criterion as checked, passing only when the page shows the task list.
+UI_REVIEWER = r"""
+import json, re, sys, urllib.request
+from collections.abc import Iterator
+from pathlib import Path
+
+prompt = sys.stdin.read()
+Path(sys.argv[1]).write_text(prompt)
+review = Path(re.search(r"Write your result as JSON to (\S+) with", prompt).group(1))
+review.parent.mkdir(parents=True, exist_ok=True)
+url = re.search(r"The app is running at (\S+), started", prompt).group(1)
+html = urllib.request.urlopen(url, timeout=5).read().decode()
+shown = "<h1>Task list</h1>" in html
+check = {"criterion": "the home page lists the tasks", "steps": ["open " + url],
+         "result": "passed" if shown else "failed", "evidence": html[:80]}
+findings = [] if shown else [{"file": "site/index.html", "reason": "no task list"}]
+verdict = "approved" if shown else "changes-requested"
+review.write_text(json.dumps({"verdict": verdict, "blocking_findings": findings, "ui_checks": [check]}))
+"""
+
+
+@pytest.fixture
+def with_app(synced: Path) -> Iterator[Path]:
+    """The synced project serving a static site with app.start; every app is stopped afterwards."""
+    config = synced / ".jotta" / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace("  start: null", f"  start: {SERVE}"), "utf-8")
+    (synced / "site").mkdir()
+    (synced / "site" / "index.html").write_text("<h1>Task list</h1><ul><li>Buy milk</li></ul>\n", "utf-8")
+    yield synced
+    app_runner.stop(ProjectPaths(synced))
+
+
+def ui_loop(project: Path, folder: Path) -> tuple[loop.Loop, list[list[str]]]:
+    """A loop whose implementers are scripted and whose final QA reviewer navigates the app."""
+    implementer = scripted(folder, [])
+    reviewer = folder / "reviewer.py"
+    reviewer.write_text(UI_REVIEWER, encoding="utf-8")
+    extras: list[list[str]] = []
+
+    def command(agent: str, model: str | None, extra: list[str]) -> list[str]:
+        if len(calls(folder)) < 3:
+            return implementer(agent, model, extra)
+        extras.append(extra)
+        return [sys.executable, str(reviewer), str(folder / "review-prompt.txt")]
+
+    return new_loop(project, command), extras
+
+
+def test_the_final_qa_checks_a_ui_criterion_in_the_running_app(with_app: Path, tmp_path: Path) -> None:
+    the_loop, extras = ui_loop(with_app, tmp_path)
+    state, code = the_loop.run(skip_init=True)
+    assert (code, state["status"]) == (0, "completed"), state["stop_reason"]
+    review = state["scope_checks"]["final_qa"]
+    assert (review["verdict"], review["ui_checks"]) == ("approved", {"total": 1, "failed": 0})
+    assert (review["app"]["status"], review["app"]["browser"]) == ("running", "playwright")
+    assert review["app"]["log"] == ".jotta/runtime/logs/app/product-final-qa.log"
+    assert extras[0][0] == "--mcp-config" and "mcp__playwright" in extras[0]
+    prompt = (tmp_path / "review-prompt.txt").read_text(encoding="utf-8")
+    assert "Use the `playwright` browser tools to navigate it" in prompt
+    assert app_runner.load_registry(ProjectPaths(with_app)) == {}
+
+
+def test_a_failed_ui_check_fails_the_scope(with_app: Path, tmp_path: Path) -> None:
+    (with_app / "site" / "index.html").write_text("<p>Coming soon</p>\n", encoding="utf-8")
+    config = with_app / ".jotta" / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace("browser: playwright", "browser: none"), "utf-8")
+    the_loop, extras = ui_loop(with_app, tmp_path)
+    state, code = the_loop.run(skip_init=True)
+    assert (code, state["status"]) == (1, "failed")
+    review = state["scope_checks"]["final_qa"]
+    assert (review["verdict"], review["ui_checks"]) == ("changes-requested", {"total": 1, "failed": 1})
+    assert extras == [[]]
+    assert "No browser tool is configured" in (tmp_path / "review-prompt.txt").read_text(encoding="utf-8")
+
+
+def test_an_app_that_cannot_start_is_reported_to_the_reviewer(with_app: Path, tmp_path: Path) -> None:
+    config = with_app / ".jotta" / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace(SERVE, CRASH_APP), "utf-8")
+    state, _code = new_loop(with_app, scripted(tmp_path, [])).run(skip_init=True)
+    assert state["scope_checks"]["final_qa"]["app"]["status"] == "failed"
+    prompt = calls(tmp_path)[-1]["prompt"]
+    assert "The loop could not start the app with app.start" in prompt
+    assert "Error: cannot bind the database" in prompt

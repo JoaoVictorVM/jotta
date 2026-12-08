@@ -13,6 +13,15 @@ def test_yaml_section_reads_only_the_nested_mapping() -> None:
     assert yaml_section(text, "telemetry", "otel") == {"enabled": "true", "x": "1"}
 
 
+def test_yaml_section_keeps_quotes_inside_a_value() -> None:
+    text = 'app:\n  start: "C:/py/python.exe" -m http.server\n  run: "py" -c "x"\n  name: "web"\n'
+    assert yaml_section(text, "app") == {
+        "start": '"C:/py/python.exe" -m http.server',
+        "run": '"py" -c "x"',
+        "name": "web",
+    }
+
+
 def test_section_reads_the_project_config(project: Path) -> None:
     paths = ProjectPaths(project)
     assert section(paths, "orchestration")["implementation_retries"] == "3"

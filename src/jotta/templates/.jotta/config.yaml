@@ -46,6 +46,13 @@ quality:
   visual: on-demand
   compact_output: true
 
+app:
+  start: null
+  port_range: 4100-4199
+  ready_path: /
+  ready_timeout_seconds: 60
+  browser: playwright
+
 review:
   lean_spec: risk-based
   lean_code: final

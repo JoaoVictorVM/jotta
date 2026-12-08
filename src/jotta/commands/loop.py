@@ -38,6 +38,7 @@ from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, default_tasks, load_json, now, print_json, write_json_atomic
 from jotta.evals.runner import Execution
 from jotta.hooks.policy import load_gates
+from jotta.quality import app as app_runner
 from jotta.quality.runner import execute_profile
 
 AGENTS = ("claude", "codex")
@@ -202,7 +203,36 @@ def prompt_for(
     return "\n".join(lines) + "\n"
 
 
-def review_prompt(scope: str, tasks: list[str], prepared: JSONDict, full: JSONDict, review: str) -> str:
+def app_lines(app: JSONDict | None) -> list[str]:
+    """What the reviewer learns about the app the loop started for it, if any."""
+    if app is None:
+        return []
+    if app.get("status") != "running":
+        return [
+            "",
+            f"The loop could not start the app with app.start: {app.get('error')}. Its log is {app.get('log')}:",
+            *(f"    {line}" for line in app.get("output", [])),
+            "A UI acceptance criterion that needs the running app cannot pass; report it as a blocking finding.",
+        ]
+    browser = app.get("browser")
+    navigate = (
+        f"Use the `{browser}` browser tools to navigate it"
+        if browser and browser != "none"
+        else "No browser tool is configured (app.browser is none), so fetch its pages"
+    )
+    return [
+        "",
+        f"The app is running at {app.get('url')}, started by the loop with app.start; its log is {app.get('log')}.",
+        f"For each acceptance criterion about the UI, verify it in the running app. {navigate} and exercise the "
+        "behavior the criterion describes. Open the app log only when a check fails.",
+        "Record each UI check in `ui_checks` as {`criterion`, `steps`, `result` (`passed` or `failed`), `evidence`}; "
+        "a failed UI check is a blocking finding. Leave `ui_checks` empty when no criterion is about the UI.",
+    ]
+
+
+def review_prompt(
+    scope: str, tasks: list[str], prepared: JSONDict, full: JSONDict, review: str, app: JSONDict | None = None
+) -> str:
     """What the final QA reviewer receives at the end of the scope."""
     return "\n".join(
         [
@@ -215,8 +245,11 @@ def review_prompt(scope: str, tasks: list[str], prepared: JSONDict, full: JSONDi
             "",
             "Follow .jotta/skills/final-qa/SKILL.md and the qa-reviewer role. Review the changed files against the "
             "acceptance criteria of these tasks. Do not edit code, commit or change the task state.",
+            *app_lines(app),
+            "",
             f"Write your result as JSON to {review} with `verdict` (`approved` or `changes-requested`), "
-            "`blocking_findings`, `important_findings`, `suggestions`, `evidence` and `logs_opened`, then stop.",
+            "`blocking_findings`, `important_findings`, `suggestions`, `ui_checks`, `evidence` and `logs_opened`, "
+            "then stop.",
             "",
         ]
     )
@@ -435,10 +468,19 @@ class Loop:
             review.unlink()
         log = self.logs / f"{name}-final-qa.log"
         model = self.model or (prepared.get("model_route") or {}).get("model")
-        prompt = review_prompt(self.scope, tasks, prepared, full, self.paths.relative(review))
-        execution = self.launcher(
-            self.command_for(self.agent, model, self.agent_args), prompt, self.paths.root, log, self.timeout
-        )
+        app, extra = self.start_app(name)
+        prompt = review_prompt(self.scope, tasks, prepared, full, self.paths.relative(review), app)
+        try:
+            execution = self.launcher(
+                self.command_for(self.agent, model, [*self.agent_args, *extra]),
+                prompt,
+                self.paths.root,
+                log,
+                self.timeout,
+            )
+        finally:
+            if app is not None and app.get("status") == "running":
+                app_runner.stop(self.paths, [str(app["name"])])
         result: JSONDict = {
             "model": model,
             "exit_code": execution.exit_code,
@@ -446,6 +488,8 @@ class Loop:
             "log": self.paths.relative(log),
             "review": self.paths.relative(review),
         }
+        if app is not None:
+            result["app"] = {key: app.get(key) for key in ("status", "url", "log", "browser", "error")}
         try:
             data = load_json(review, {})
         except (OSError, ValueError):
@@ -454,7 +498,25 @@ class Loop:
         if verdict is None:
             return {**result, "verdict": "missing", "reason": f"the reviewer wrote no verdict to {result['review']}"}
         blocking = data.get("blocking_findings") or []
+        ui_checks = data.get("ui_checks") or []
+        if isinstance(ui_checks, list):
+            failed_ui = [check for check in ui_checks if not isinstance(check, dict) or check.get("result") != "passed"]
+            result["ui_checks"] = {"total": len(ui_checks), "failed": len(failed_ui)}
         return {**result, "verdict": str(verdict), "reason": f"{len(blocking)} blocking findings in {result['review']}"}
+
+    def start_app(self, name: str) -> tuple[JSONDict | None, list[str]]:
+        """Start the app for the reviewer when ``app.start`` is set, with the arguments that give it a browser.
+
+        Returns no app when ``app.start`` is not set, and no arguments when the app did not start.
+        """
+        config = app_runner.settings(self.paths)
+        if config["start"] is None:
+            return None, []
+        app, _code = app_runner.start(self.paths, f"{name}-final-qa")
+        app["browser"] = config["browser"]
+        if app.get("status") != "running":
+            return app, []
+        return app, app_runner.browser_args(self.paths, self.agent, str(config["browser"]))
 
 
 def run(paths: ProjectPaths, args: argparse.Namespace) -> int:

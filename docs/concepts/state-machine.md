@@ -14,7 +14,9 @@ All files live under `.jotta/runtime/` in the project and are ignored by Git. No
 | `state/progress.md` | Tasks grouped by status, for people | `progress` |
 | `state/loop.json` | The last `jotta loop`: its settings, every attempt with its outcome, gate receipt and log, the completed and blocked tasks, the scope checks and why it stopped | `loop` |
 | `state/loop-summary.md` | The last loop for people: what ran, why it stopped, the measured usage and what to do next | `loop` |
-| `reviews/<scope>-final-qa.json` | The final QA review of a wave or the product, with its verdict and findings | The QA reviewer the loop launches |
+| `reviews/<scope>-final-qa.json` | The final QA review of a wave or the product, with its verdict, findings and UI checks | The QA reviewer the loop launches |
+| `state/apps.json` | The running apps: name, process, port, URL, checkout and log | `app` |
+| `logs/app/<name>.log` | The output of an app started with `jotta app start` | `app` |
 | `context/<task>-<role>.json` | The compact context packet for one task and role | `prepare` |
 | `receipts/` and `logs/` | Quality receipts and full command output | `quality` |
 
