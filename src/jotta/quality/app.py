@@ -94,6 +94,12 @@ def alive(pid: int | None) -> bool:
         finally:
             kernel32.CloseHandle(handle)
     try:
+        # A child of this process that exited stays a zombie, which signal 0 still reaches, until it is reaped.
+        if os.waitpid(pid, os.WNOHANG)[0] == pid:
+            return False
+    except ChildProcessError:
+        pass
+    try:
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
