@@ -27,7 +27,11 @@ Every session starts from a verified state. When the `SessionStart` hook is acti
 
 When the prompt says you run inside `jotta loop`, `prepare` already ran for the task it names. Implement only that task from its context packet, do not prepare or change other tasks, and do not commit. On a retry, start from the files as the previous attempt left them and fix the reported failure first. Finish with `jotta checkpoint --status completed` once the quality gates pass, or with `jotta checkpoint --status blocked --blocker "<gate>: <reason>"` when a human gate applies, then stop. The loop runs the gate again from the pinned gates and retries the task when it fails.
 
-When the prompt makes you the final QA reviewer of a wave or the product, follow the `final-qa` skill and the `qa-reviewer` role, stay read-only, and write the review as JSON to the file the prompt names: `verdict` is `approved` only when no blocking finding remains, otherwise `changes-requested`. Do not edit code, commit or change the task state.
+When the prompt makes you the final QA reviewer of a wave or the product, follow the `final-qa` skill and the `qa-reviewer` role, stay read-only, and write the review as JSON to the file the prompt names: `verdict` is `approved` only when no blocking finding remains, otherwise `changes-requested`. Do not edit code, commit or change the task state. When the prompt says the app is running, check each acceptance criterion about the UI in it with the browser tools and record the checks in `ui_checks`; a failed UI check is a blocking finding.
+
+## Running the app
+
+When `app.start` is set in `config.yaml`, `jotta app start` serves the app of the project, or of a worktree with `--cwd <path>`, on a free port of `app.port_range` and waits until it answers. It prints the URL; each checkout gets its own port, so parallel worktrees never collide. Use `jotta app logs <name>` to read the app's errors or last lines instead of opening the full log, and `jotta app stop <name>` when you are done. Exercise a UI change in the running app before recording it as completed.
 
 ## Research before a lean spec
 

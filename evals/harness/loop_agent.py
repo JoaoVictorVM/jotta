@@ -3,7 +3,9 @@
 ``with_agent`` puts a fake ``claude`` command first on the PATH of a disposable project. The fake reads the prompt
 from stdin, as the loop sends it, records the call and takes the next action of its plan. As an implementer it
 records the task as completed with ``jotta checkpoint``, unless the plan says ``crash`` or ``block``. As the final
-QA reviewer it writes an approving review to the path the prompt names, unless the plan says ``reject``.
+QA reviewer it writes an approving review to the path the prompt names, unless the plan says ``reject``. When the
+prompt names a running app, the reviewer opens it and records a UI check that passes when the page shows the task
+list.
 """
 
 from __future__ import annotations
@@ -36,8 +38,17 @@ if action == "crash":
 if task == "final-qa":
     review = Path(re.search(r"Write your result as JSON to (\\S+) with", prompt).group(1))
     review.parent.mkdir(parents=True, exist_ok=True)
-    verdict = "changes-requested" if action == "reject" else "approved"
-    review.write_text(json.dumps({"verdict": verdict, "blocking_findings": []}))
+    checks = []
+    app = re.search(r"The app is running at (\\S+), started", prompt)
+    if app:
+        import urllib.request
+        html = urllib.request.urlopen(app.group(1), timeout=5).read().decode()
+        shown = "Task list" in html
+        checks.append({"criterion": "the home page shows the task list", "steps": ["open " + app.group(1)],
+                       "result": "passed" if shown else "failed", "evidence": html[:80]})
+    failed = action == "reject" or any(check["result"] != "passed" for check in checks)
+    verdict = "changes-requested" if failed else "approved"
+    review.write_text(json.dumps({"verdict": verdict, "blocking_findings": [], "ui_checks": checks}))
     sys.exit(0)
 if action == "block":
     blocker = os.environ["FAKE_AGENT_GATE"]

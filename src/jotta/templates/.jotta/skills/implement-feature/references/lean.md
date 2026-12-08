@@ -25,6 +25,7 @@ Do not create a separate spec or PR reviewer for an ordinary low-risk feature. H
 - End of product: full quality profile and final QA.
 - Store full command output in `.jotta/runtime/logs/`; return only the compact receipt.
 - Screenshots and visual QA are opt-in for UI acceptance or explicit request.
+- To exercise a UI or HTTP change, run `jotta app start` (with `--cwd <worktree>` in a worktree), use the printed URL, read failures with `jotta app logs <name>` and stop it with `jotta app stop <name>`.
 
 ## Git and result
 
