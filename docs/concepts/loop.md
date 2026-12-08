@@ -29,6 +29,7 @@ When every task of the scope is done, the loop checks the scope as a whole:
 
 1. It runs the `full` quality profile from the pinned gates. A failure stops the loop with status `failed`.
 2. It runs `jotta prepare wave-<n>` (or `product`) with the `qa-reviewer` role, and launches the agent as the read-only final QA reviewer. The prompt names the scope, its tasks and the `full` receipt, and asks for the review as JSON in `.jotta/runtime/reviews/<scope>-final-qa.json`, with the `verdict`, the findings and the evidence. Any verdict but `approved`, or no verdict at all, stops the loop with status `failed`. `--no-final-qa` skips this step.
+   When `app.start` is set, the loop first starts the app on a port of its own, gives the reviewer the browser MCP server of `app.browser` and asks it to check each UI criterion in the running app, recording them in `ui_checks`. It stops the app when the review ends. See [App and browser QA](./app.md).
 3. It closes the run with `jotta finish --status completed-local`.
 
 ## When it stops
