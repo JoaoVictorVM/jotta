@@ -13,6 +13,7 @@ from jotta.adapters.permissions import PROFILES
 from jotta.budget import guard
 from jotta.commands import (
     adapter,
+    app,
     doctor,
     evals,
     gates,
@@ -243,6 +244,22 @@ def _add_research_command(subparsers: SubParsers) -> None:
     check.add_argument("task", help="the feature id, such as F01")
 
 
+def _add_app_command(subparsers: SubParsers) -> None:
+    app_parser = subparsers.add_parser("app", help="Run the app of a checkout on its own port for QA.")
+    app_parser.set_defaults(handler=lambda args, paths: app.run(paths, args))
+    sub = app_parser.add_subparsers(dest="app_command", required=True, metavar="<app-command>")
+    start = sub.add_parser("start", help="Start app.start from config.yaml on a free port and wait until it answers.")
+    start.add_argument("--name", help="the app's name, such as the task; defaults to the checkout folder or main")
+    start.add_argument("--cwd", help="the checkout to serve, such as a worktree (default: the project root)")
+    sub.add_parser("status", help="List the running apps with their URLs.")
+    logs = sub.add_parser("logs", help="Show the error lines, or else the last lines, of an app's log.")
+    logs.add_argument("name", help="the app's name")
+    logs.add_argument("--lines", type=int, default=40, help="lines to show at most (default: 40)")
+    stop = sub.add_parser("stop", help="Stop an app, or every app with --all.")
+    stop.add_argument("name", nargs="?", help="the app's name")
+    stop.add_argument("--all", action="store_true", help="stop every registered app")
+
+
 def _add_loop_command(subparsers: SubParsers) -> None:
     loop_parser = subparsers.add_parser(
         "loop", help="Work through the ready tasks, launching the agent unattended once per attempt."
@@ -401,6 +418,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_session_command(subparsers)
     _add_loop_command(subparsers)
     _add_research_command(subparsers)
+    _add_app_command(subparsers)
     _add_adapter_command(subparsers)
     _add_usage_command(subparsers)
     _add_eval_command(subparsers)
