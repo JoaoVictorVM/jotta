@@ -11,4 +11,6 @@ Resolve the execution profile from the complete `HARNESS_RUN` envelope.
 - `lean`: read [references/lean.md](references/lean.md). Do not also load the classic contract.
 - Missing or incomplete envelope: use `manual-classic`.
 
+When the spec depends on the current API of a library, check it with the `docs` MCP server if `.mcp.json` has it; see `.jotta/guides/operations/mcp.md`.
+
 All profiles keep planning under `.planning/features/<feature-id>-<slug>/`, never publish planning artifacts and generate both `spec.md` and `plan.md`.

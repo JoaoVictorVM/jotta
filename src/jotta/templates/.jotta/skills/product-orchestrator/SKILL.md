@@ -23,4 +23,6 @@ Determine `scope`, `interaction`, `destination` and `profile`. Direct skill flow
 8. Merge only through the product workflow, then call `finish` and clean a verified worktree.
 9. Run wave integration and product final QA at their boundaries.
 
+Use the `github` MCP server only as `.jotta/guides/operations/mcp.md` allows, inside the delivery workflow and its human gates.
+
 Never implement product code. Stop on human gates, budget stop, missing authority, invalid state, repeated failure, cancellation or completed scope.
