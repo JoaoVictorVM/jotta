@@ -15,6 +15,7 @@ deny:
   - deploy-production
   - bypass-branch-protection
   - delete-outside-project
+  - edit-container
 profiles:
   autonomous-github:
     allow:
