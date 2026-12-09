@@ -87,6 +87,12 @@ def render(paths: ProjectPaths, state: JSONDict) -> str:
         f"- Agent runs: {state['iterations']}"
         + (f" of {state['max_iterations']}" if state.get("max_iterations") else ""),
         f"- Completed: {', '.join(state['completed']) or 'none'}",
+        "- Isolation: "
+        + (
+            "the Jotta devcontainer"
+            if state.get("container")
+            else "none; autonomous runs belong in the reference container (`jotta devcontainer init`)"
+        ),
         "",
         "## Tasks",
         "",

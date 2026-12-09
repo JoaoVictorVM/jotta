@@ -38,6 +38,7 @@ from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, default_tasks, load_json, now, print_json, write_json_atomic
 from jotta.evals.runner import Execution
 from jotta.hooks.policy import load_gates
+from jotta.isolation import devcontainer
 from jotta.quality import app as app_runner
 from jotta.quality.runner import execute_profile
 
@@ -294,6 +295,7 @@ class Loop:
             "agent": agent,
             "model": model,
             "profile": profile,
+            "container": devcontainer.inside(),
             "wave": wave,
             "retries": retries,
             "max_tasks": max_tasks,

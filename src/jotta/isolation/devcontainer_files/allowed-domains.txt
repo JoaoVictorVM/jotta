@@ -1,0 +1,13 @@
+# Hosts the restricted network allows, one per line. A change takes effect when the container is rebuilt,
+# which only a person does: the agent cannot widen the network of the running container.
+api.anthropic.com
+statsig.anthropic.com
+api.openai.com
+chatgpt.com
+github.com
+api.github.com
+codeload.github.com
+objects.githubusercontent.com
+registry.npmjs.org
+pypi.org
+files.pythonhosted.org

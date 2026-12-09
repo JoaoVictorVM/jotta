@@ -15,6 +15,7 @@ from jotta.budget import guard
 from jotta.commands import (
     adapter,
     app,
+    devcontainer,
     doctor,
     evals,
     gates,
@@ -269,6 +270,18 @@ def _add_app_command(subparsers: SubParsers) -> None:
     stop.add_argument("--all", action="store_true", help="stop every registered app")
 
 
+def _add_devcontainer_command(subparsers: SubParsers) -> None:
+    parser = subparsers.add_parser("devcontainer", help="Write and check the reference container for autonomous runs.")
+    parser.set_defaults(handler=lambda args, paths: devcontainer.run(paths, args))
+    sub = parser.add_subparsers(dest="devcontainer_command", required=True, metavar="<devcontainer-command>")
+    init = sub.add_parser("init", help="Write .devcontainer/ with the reference container.")
+    init.add_argument(
+        "--network", choices=["open", "restricted"], default="open", help="restricted allows only listed hosts"
+    )
+    init.add_argument("--force", action="store_true", help="replace existing .devcontainer files")
+    sub.add_parser("check", help="Check .devcontainer/devcontainer.json against the container's trust model.")
+
+
 def _add_mcp_command(subparsers: SubParsers) -> None:
     mcp_parser = subparsers.add_parser("mcp", help="Add the optional MCP servers to .mcp.json.")
     mcp_parser.set_defaults(handler=lambda args, paths: mcp.run(paths, args))
@@ -439,6 +452,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_research_command(subparsers)
     _add_app_command(subparsers)
     _add_mcp_command(subparsers)
+    _add_devcontainer_command(subparsers)
     _add_adapter_command(subparsers)
     _add_usage_command(subparsers)
     _add_eval_command(subparsers)
