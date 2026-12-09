@@ -113,6 +113,8 @@ The workflows and skills copied into the project call the `jotta` command, so in
 | `--dry-run` | Show the files, folders and Git exclusions without writing anything. |
 | `--force-overwrite` | Replace existing harness files after confirmation. Add `--yes` to skip the question. |
 | `--no-git-exclude` | Keep `.git/info/exclude` untouched, for projects that version the harness. |
+| `--mcp <name>` | Add an optional MCP server to `.mcp.json`: `docs`, `github`, `browser` or `all`; repeatable. Without it, `install` asks about each one on a terminal. See [MCP servers](docs/concepts/mcp.md). |
+| `--no-mcp` | Add no MCP server and do not ask. |
 
 <a id="getting-started"></a>
 

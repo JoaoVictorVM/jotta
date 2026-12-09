@@ -123,7 +123,9 @@ def test_force_overwrite_asks_for_confirmation(
         questions.append(question)
         return answer
 
-    args = argparse.Namespace(target=str(project), dry_run=False, force_overwrite=True, yes=False, no_git_exclude=False)
+    args = argparse.Namespace(
+        target=str(project), dry_run=False, force_overwrite=True, yes=False, no_git_exclude=False, no_mcp=True
+    )
     assert install.run(args, confirm=confirm) == code
     assert len(questions) == 1
     capsys.readouterr()
@@ -185,3 +187,68 @@ def test_install_configures_claude_code(tmp_path: Path, capsys: pytest.CaptureFi
     assert ".claude/settings.json" in claude["written"]
     assert (project / ".claude" / "skills" / "final-qa" / "SKILL.md").is_file()
     assert own.read_text(encoding="utf-8") == "My reviewer.\n"
+
+
+def test_install_adds_the_chosen_mcp_servers(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    project = git_init(tmp_path / "project")
+    assert main(["install", "--target", str(project), "--mcp", "docs", "--mcp", "github"]) == 0
+    result = output(capsys)["mcp"]
+    assert (result["status"], result["added"], result["kept"]) == ("configured", ["context7", "github"], [])
+    assert result["needs"] == ["export GITHUB_PERSONAL_ACCESS_TOKEN with a GitHub token before starting the agent"]
+    servers = json.loads((project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+    assert servers["context7"] == {"type": "http", "url": "https://mcp.context7.com/mcp"}
+    assert servers["github"]["headers"] == {"Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"}
+    assert "/.mcp.json" in exclude_lines(project)
+
+
+def test_install_asks_about_each_mcp_server_on_a_terminal(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    questions: list[str] = []
+
+    def confirm(question: str) -> bool:
+        questions.append(question)
+        return "browser" in question
+
+    args = argparse.Namespace(
+        target=str(project), dry_run=False, force_overwrite=False, yes=False, no_git_exclude=True, mcp=None
+    )
+    assert install.run(args, confirm=confirm) == 0
+    assert len(questions) == 3 and all(question.endswith("to .mcp.json?") for question in questions)
+    assert output(capsys)["mcp"]["added"] == ["playwright"]
+    server = json.loads((project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["playwright"]
+    assert (server["type"], server["command"]) == ("stdio", "npx")
+
+
+def test_install_without_a_terminal_adds_no_mcp_server(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    assert main(["install", "--target", str(project)]) == 0
+    assert output(capsys)["mcp"]["status"] == "skipped"
+    assert not (project / ".mcp.json").exists()
+
+
+def test_mcp_add_keeps_existing_servers(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    project = git_init(tmp_path / "project")
+    assert main(["install", "--target", str(project), "--no-mcp"]) == 0
+    capsys.readouterr()
+    mine = {"mcpServers": {"context7": {"type": "http", "url": "https://example.test/mcp"}}, "other": 1}
+    (project / ".mcp.json").write_text(json.dumps(mine), encoding="utf-8")
+    config = project / ".jotta" / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace("browser: playwright", "browser: chrome-devtools"))
+    assert main(["--root", str(project), "mcp", "add", "all"]) == 0
+    result = output(capsys)
+    assert (result["added"], result["kept"]) == (["github", "chrome-devtools"], ["context7"])
+    data = json.loads((project / ".mcp.json").read_text(encoding="utf-8"))
+    assert data["other"] == 1 and data["mcpServers"]["context7"]["url"] == "https://example.test/mcp"
+    assert "/.mcp.json" not in exclude_lines(project)
+
+    assert main(["--root", str(project), "mcp", "list"]) == 0
+    listed = output(capsys)
+    assert listed["servers"] == ["chrome-devtools", "context7", "github"]
+    assert all(item["configured"] for item in listed["offered"].values())
+
+    (project / ".mcp.json").write_text("{not json", encoding="utf-8")
+    assert main(["--root", str(project), "mcp", "add", "docs"]) == 1
+    assert "nothing was written" in output(capsys)["error"]
+    assert main(["--root", str(project), "mcp", "list"]) == 1

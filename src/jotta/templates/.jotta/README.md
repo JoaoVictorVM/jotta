@@ -61,6 +61,10 @@ prepare first feature and create one delivery worktree
 
 Full logs live under `.jotta/runtime/logs/` and are not inserted into model context by default. Screenshots are created only for UI acceptance or explicit request.
 
+## MCP servers
+
+`jotta install` asks, on a terminal, whether to add three optional MCP servers to `.mcp.json`: `docs` (Context7, library documentation), `github` (GitHub's server, with the token read from `GITHUB_PERSONAL_ACCESS_TOKEN`) and `browser` (Playwright or Chrome DevTools, from `app.browser`). Pass `--mcp <name>`, `--mcp all` or `--no-mcp` to skip the questions, or add them later with `jotta mcp add <name>`. Servers already in `.mcp.json` are kept. `.jotta/guides/operations/mcp.md` says when the agents use each one.
+
 ## Run the app
 
 Set `app.start` in `config.yaml` to the command that serves the app, with `{port}` where the port goes; the port is also in `PORT`. `jotta app start [--cwd <worktree>]` runs it on a free port of `app.port_range`, so each worktree has its own, and waits until `app.ready_path` answers. `jotta app status`, `jotta app logs <name>` and `jotta app stop <name>` inspect and stop it. At the end of a scope, `jotta loop` starts the app for the final QA reviewer and gives it the browser MCP server named in `app.browser` (`playwright`, `chrome-devtools` or `none`).

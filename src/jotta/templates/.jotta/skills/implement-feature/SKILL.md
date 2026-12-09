@@ -18,3 +18,4 @@ Shared invariants for every profile:
 - A writer works only in its assigned checkout or Orca worktree.
 - Human gates override autonomy.
 - Never claim success without the evidence required by the active profile.
+- Optional MCP servers in `.mcp.json` (library docs, GitHub, browser) follow `.jotta/guides/operations/mcp.md`: use one only for the need it covers.
