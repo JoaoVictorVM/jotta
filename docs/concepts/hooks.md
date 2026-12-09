@@ -25,8 +25,8 @@ Each rule matches an entry in the `deny` list of `.jotta/policy/permissions.md`.
 | `bypass-branch-protection` | `--no-verify` on `git commit` or `git push`, `gh pr merge --admin`, and `gh api` calls that change branch protection or rulesets |
 | `read-secrets` | Reading or editing `.env` files, keys, certificates, credential files and anything under `.ssh`, `.aws` or `.gnupg`, through file tools, search tools or shell arguments. Example files such as `.env.example` are allowed, and so is creating a new file with `Write`. |
 | `delete-outside-project` | Recursive `rm` of the project root, of anything outside it, or of a target that cannot be verified because it uses variables, globs or `~` |
-
 | `widen-scope` | An agent running `jotta scope allow`, directly or through `python -m jotta` |
+| `edit-container` | An agent editing a file under `.devcontainer/` or running `jotta devcontainer init`, so it cannot loosen the [container](./devcontainer.md) that isolates it |
 
 Shell commands are split on `;`, `&&`, `||`, `|` and newlines, and environment assignments and wrappers such as `sudo` and `env` are skipped, so a forbidden command cannot hide behind another one.
 

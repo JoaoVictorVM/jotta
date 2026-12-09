@@ -116,6 +116,8 @@ The workflows and skills copied into the project call the `jotta` command, so in
 | `--mcp <name>` | Add an optional MCP server to `.mcp.json`: `docs`, `github`, `browser` or `all`; repeatable. Without it, `install` asks about each one on a terminal. See [MCP servers](docs/concepts/mcp.md). |
 | `--no-mcp` | Add no MCP server and do not ask. |
 
+For unattended runs, `jotta devcontainer init` writes a [reference container](docs/concepts/devcontainer.md) that mounts only the workspace, keeps host credentials and the Docker socket out and drops every capability.
+
 <a id="getting-started"></a>
 
 ## Getting Started
