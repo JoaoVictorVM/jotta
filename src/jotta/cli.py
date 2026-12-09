@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from jotta import __version__
+from jotta.adapters.mcp import SERVERS as MCP_SERVERS
 from jotta.adapters.permissions import PROFILES
 from jotta.budget import guard
 from jotta.commands import (
@@ -19,6 +20,7 @@ from jotta.commands import (
     gates,
     install,
     loop,
+    mcp,
     research,
     run,
     scope,
@@ -67,6 +69,13 @@ def _add_lifecycle_commands(subparsers: SubParsers) -> None:
     install_parser.add_argument(
         "--no-git-exclude", action="store_true", help="do not add the harness files to .git/info/exclude"
     )
+    install_parser.add_argument(
+        "--mcp",
+        action="append",
+        choices=[*MCP_SERVERS, "all"],
+        help="add this MCP server to .mcp.json; repeatable (default: ask on a terminal, none otherwise)",
+    )
+    install_parser.add_argument("--no-mcp", action="store_true", help="add no MCP server and do not ask")
     install_parser.set_defaults(handler=lambda args, _paths: install.run(args), needs_project=False)
     subparsers.add_parser("doctor", help="Check the harness installation and configuration.").set_defaults(
         handler=lambda _args, paths: doctor.run(paths)
@@ -260,6 +269,16 @@ def _add_app_command(subparsers: SubParsers) -> None:
     stop.add_argument("--all", action="store_true", help="stop every registered app")
 
 
+def _add_mcp_command(subparsers: SubParsers) -> None:
+    mcp_parser = subparsers.add_parser("mcp", help="Add the optional MCP servers to .mcp.json.")
+    mcp_parser.set_defaults(handler=lambda args, paths: mcp.run(paths, args))
+    sub = mcp_parser.add_subparsers(dest="mcp_command", required=True, metavar="<mcp-command>")
+    add = sub.add_parser("add", help="Add servers to .mcp.json, keeping the ones already there.")
+    add.add_argument("servers", nargs="+", choices=[*MCP_SERVERS, "all"], help="docs, github, browser or all")
+    add.add_argument("--no-git-exclude", action="store_true", help="do not add a new .mcp.json to .git/info/exclude")
+    sub.add_parser("list", help="List the servers in .mcp.json and which offered ones are configured.")
+
+
 def _add_loop_command(subparsers: SubParsers) -> None:
     loop_parser = subparsers.add_parser(
         "loop", help="Work through the ready tasks, launching the agent unattended once per attempt."
@@ -419,6 +438,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_loop_command(subparsers)
     _add_research_command(subparsers)
     _add_app_command(subparsers)
+    _add_mcp_command(subparsers)
     _add_adapter_command(subparsers)
     _add_usage_command(subparsers)
     _add_eval_command(subparsers)

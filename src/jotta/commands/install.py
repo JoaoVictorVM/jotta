@@ -7,6 +7,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from jotta.adapters import mcp
 from jotta.commands import adapter
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, print_json
@@ -35,6 +36,16 @@ def configure_quality(target: Path) -> JSONDict:
     detection = detect.plan_detection(paths)
     detect.apply_detection(paths, detection)
     return {**detection.summary(), "init_scripts": init_script.write_scripts(paths, detection.stacks)}
+
+
+def chosen_servers(args: argparse.Namespace, confirm: Confirm) -> list[str]:
+    """The MCP servers to add: the ``--mcp`` flags, or one question per server on a terminal."""
+    if getattr(args, "no_mcp", False):
+        return []
+    flags = getattr(args, "mcp", None)
+    if flags:
+        return list(mcp.SERVERS) if "all" in flags else list(flags)
+    return [name for name in mcp.SERVERS if confirm(f"Add the MCP server for {mcp.PURPOSES[name]} to .mcp.json?")]
 
 
 def run(args: argparse.Namespace, confirm: Confirm = ask) -> int:
@@ -67,6 +78,7 @@ def run(args: argparse.Namespace, confirm: Confirm = ask) -> int:
             return EXIT_BLOCKED
 
     apply_install(plan)
+    servers = chosen_servers(args, confirm)
     print_json(
         {
             "status": "installed",
@@ -76,6 +88,7 @@ def run(args: argparse.Namespace, confirm: Confirm = ask) -> int:
             "claude": adapter.configure(ProjectPaths(plan.target), "claude"),
             "codex": adapter.configure(ProjectPaths(plan.target), "codex"),
             "opencode": adapter.configure(ProjectPaths(plan.target), "opencode"),
+            "mcp": mcp.add_servers(ProjectPaths(plan.target), servers, git_exclude=not args.no_git_exclude),
         }
     )
     return EXIT_OK
