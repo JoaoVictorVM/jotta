@@ -144,3 +144,28 @@ def test_commands_are_split_on_shell_operators() -> None:
 
 def test_unbalanced_quotes_fall_back_to_whitespace(tmp_path: Path) -> None:
     assert not evaluate(bash("git push --force 'unterminated", tmp_path), tmp_path).allowed
+
+
+@pytest.mark.parametrize(
+    ("tool", "path", "allowed"),
+    [
+        ("Write", ".devcontainer/devcontainer.json", False),
+        ("Edit", ".devcontainer/allowed-domains.txt", False),
+        ("Read", ".devcontainer/devcontainer.json", True),
+        ("Edit", "src/devcontainer.py", True),
+    ],
+)
+def test_the_agent_cannot_change_its_own_container(tmp_path: Path, tool: str, path: str, allowed: bool) -> None:
+    payload = {"tool_name": tool, "tool_input": {"file_path": str(tmp_path / path)}, "cwd": str(tmp_path)}
+    decision = evaluate(payload, tmp_path.resolve())
+    assert decision.allowed is allowed
+    if not allowed:
+        assert decision.rule == "edit-container"
+    relative = evaluate({**payload, "tool_input": {"file_path": path}}, tmp_path.resolve())
+    assert relative.allowed is allowed
+
+
+def test_the_agent_cannot_regenerate_its_container(tmp_path: Path) -> None:
+    for command in ("jotta devcontainer init --force", "python -m jotta devcontainer init"):
+        assert evaluate(bash(command, tmp_path), tmp_path).rule == "edit-container"
+    assert evaluate(bash("jotta devcontainer check", tmp_path), tmp_path).allowed

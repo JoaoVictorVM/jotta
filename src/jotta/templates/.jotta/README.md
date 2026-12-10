@@ -61,6 +61,10 @@ prepare first feature and create one delivery worktree
 
 Full logs live under `.jotta/runtime/logs/` and are not inserted into model context by default. Screenshots are created only for UI acceptance or explicit request.
 
+## Autonomous runs in a container
+
+Run `jotta loop` and other unattended work inside the reference container. `jotta devcontainer init` writes `.devcontainer/`: only the workspace is mounted, the Docker socket and host credentials stay out, every capability is dropped, the agent runs as `node`, and only the agents' API keys pass from the host. `--network restricted` limits outbound traffic to `.devcontainer/allowed-domains.txt`. `jotta devcontainer check` and `jotta doctor` report an edit that breaks these rules, and the hook stops the agent from changing `.devcontainer/`.
+
 ## MCP servers
 
 `jotta install` asks, on a terminal, whether to add three optional MCP servers to `.mcp.json`: `docs` (Context7, library documentation), `github` (GitHub's server, with the token read from `GITHUB_PERSONAL_ACCESS_TOKEN`) and `browser` (Playwright or Chrome DevTools, from `app.browser`). Pass `--mcp <name>`, `--mcp all` or `--no-mcp` to skip the questions, or add them later with `jotta mcp add <name>`. Servers already in `.mcp.json` are kept. `.jotta/guides/operations/mcp.md` says when the agents use each one.

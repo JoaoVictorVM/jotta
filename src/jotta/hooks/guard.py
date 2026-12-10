@@ -18,6 +18,7 @@ from jotta.core.state import JSONDict
 SHELL_TOOLS = {"Bash"}
 FILE_TOOLS = {"Read", "Edit", "MultiEdit", "Write", "NotebookEdit", "NotebookRead"}
 SEARCH_TOOLS = {"Grep", "Glob"}
+EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
 
 SECRET_PATTERNS = (
     ".env",
@@ -166,7 +167,18 @@ def check_jotta(words: list[str]) -> Decision:
     arguments = [word for index, word in enumerate(words[1:]) if not word.startswith("-") and words[index] != "--root"]
     if arguments[:2] == ["scope", "allow"]:
         return deny("widen-scope", "only the user may widen the task scope with 'jotta scope allow'")
+    if arguments[:2] == ["devcontainer", "init"]:
+        return deny("edit-container", CONTAINER_REASON)
     return ALLOW
+
+
+CONTAINER_REASON = "only a person changes the container that isolates the agent"
+
+
+def in_container_config(path: str, cwd: Path, root: Path) -> bool:
+    """Whether ``path`` lies in the project's ``.devcontainer/`` folder."""
+    resolved = (cwd / path).resolve()
+    return inside(resolved, (root / ".devcontainer").resolve())
 
 
 def inside(path: Path, root: Path) -> bool:
@@ -226,6 +238,8 @@ def evaluate(payload: JSONDict, root: Path) -> Decision:
         path = str(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
         if path and is_secret(path) and tool != "Write":
             return deny("read-secrets", f"{path!r} may hold credentials")
+        if path and tool in EDIT_TOOLS and in_container_config(path, cwd, root):
+            return deny("edit-container", CONTAINER_REASON)
     if tool in SEARCH_TOOLS:
         path = str(tool_input.get("path") or "")
         if path and is_secret(path):

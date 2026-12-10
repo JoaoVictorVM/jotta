@@ -48,6 +48,10 @@ SHELL_DENY = (
     "jotta scope allow*",
     "jotta * scope allow*",
     "* -m jotta scope allow*",
+    # edit-container
+    "jotta devcontainer init*",
+    "jotta * devcontainer init*",
+    "* -m jotta devcontainer init*",
 )
 READ_ONLY_ROLES = {"reviewer", "qa-reviewer"}
 NO_SHELL_ROLES = READ_ONLY_ROLES | {"researcher", "spec-author"}
@@ -91,6 +95,7 @@ def permission_rules(shell: ShellRules) -> list[JSONDict]:
         *profile_rules(shell),
         *secret_rules(),
         *(rule("shell", pattern, "deny") for pattern in SHELL_DENY),
+        rule("edit", ".devcontainer/*", "deny"),
         rule("external_directory", "*", "ask"),
     ]
 

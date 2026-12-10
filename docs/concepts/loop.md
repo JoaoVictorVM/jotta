@@ -68,6 +68,10 @@ To resume after a stop, resolve the cause and set the task back with `jotta chec
 
 The agent runs with the project's own permissions: the Claude Code settings and the Codex sandbox that `jotta install` generated for the profile. In `claude -p` a tool call those permissions do not allow is refused, since nobody can approve it. To give the agent more room, pass the agent's own flags through `--agent-arg`, for example `--agent-arg=--permission-mode --agent-arg=acceptEdits`, and only in a project you trust.
 
+## Isolation
+
+The loop runs the agent unattended, so run it inside the [reference devcontainer](./devcontainer.md). `loop.json` records in `container` whether it ran there, and the summary recommends the container when it did not.
+
 ## Limits
 
 The loop works locally and never commits: each task leaves its changes in the working tree, and the gate receipt of one task vouches for the files the next task starts from. It runs one task at a time.

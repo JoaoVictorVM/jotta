@@ -29,6 +29,8 @@ When the prompt says you run inside `jotta loop`, `prepare` already ran for the 
 
 When the prompt makes you the final QA reviewer of a wave or the product, follow the `final-qa` skill and the `qa-reviewer` role, stay read-only, and write the review as JSON to the file the prompt names: `verdict` is `approved` only when no blocking finding remains, otherwise `changes-requested`. Do not edit code, commit or change the task state. When the prompt says the app is running, check each acceptance criterion about the UI in it with the browser tools and record the checks in `ui_checks`; a failed UI check is a blocking finding.
 
+Inside the reference container, work only on the workspace. Do not look for host credentials, the Docker socket or a way out, and never edit `.devcontainer/`. When the container's network blocks a host the task needs, record a blocker instead of working around it.
+
 ## Running the app
 
 When `app.start` is set in `config.yaml`, `jotta app start` serves the app of the project, or of a worktree with `--cwd <path>`, on a free port of `app.port_range` and waits until it answers. It prints the URL; each checkout gets its own port, so parallel worktrees never collide. Use `jotta app logs <name>` to read the app's errors or last lines instead of opening the full log, and `jotta app stop <name>` when you are done. Exercise a UI change in the running app before recording it as completed.
