@@ -338,7 +338,10 @@ def checkpoint(paths: ProjectPaths, args: argparse.Namespace) -> int:
     if target is None:
         return _invalid(f"unknown task {task_id}")
     target["status"] = args.status
-    target.setdefault("evidence", []).append({"at": now(), "receipt": args.evidence})
+    entry = {"at": now(), "receipt": args.evidence, "status": args.status}
+    if args.blocker:
+        entry["blocker"] = args.blocker
+    target.setdefault("evidence", []).append(entry)
     tasks["updated_at"] = now()
     write_json_atomic(paths.tasks, tasks)
     run.update({"current_task": task_id, "last_checkpoint": now(), "stage": "checkpoint", "updated_at": now()})

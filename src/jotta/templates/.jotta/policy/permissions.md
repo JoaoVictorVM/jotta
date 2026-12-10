@@ -16,6 +16,7 @@ deny:
   - bypass-branch-protection
   - delete-outside-project
   - edit-container
+  - approve-learning
 profiles:
   autonomous-github:
     allow:

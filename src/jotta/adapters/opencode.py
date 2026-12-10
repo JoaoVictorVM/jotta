@@ -52,6 +52,13 @@ SHELL_DENY = (
     "jotta devcontainer init*",
     "jotta * devcontainer init*",
     "* -m jotta devcontainer init*",
+    # approve-learning
+    "jotta learn approve*",
+    "jotta * learn approve*",
+    "* -m jotta learn approve*",
+    "jotta learn reject*",
+    "jotta * learn reject*",
+    "* -m jotta learn reject*",
 )
 READ_ONLY_ROLES = {"reviewer", "qa-reviewer"}
 NO_SHELL_ROLES = READ_ONLY_ROLES | {"researcher", "spec-author"}
@@ -96,6 +103,7 @@ def permission_rules(shell: ShellRules) -> list[JSONDict]:
         *secret_rules(),
         *(rule("shell", pattern, "deny") for pattern in SHELL_DENY),
         rule("edit", ".devcontainer/*", "deny"),
+        rule("edit", ".jotta/memory/learnings.md", "deny"),
         rule("external_directory", "*", "ask"),
     ]
 

@@ -14,7 +14,7 @@ The harness controls an agent in two directions. Guides act before the agent wor
 | Conventions | `.jotta/guides/conventions/project.md` | The project's stack, structure and recurring decisions |
 | Templates | `.jotta/guides/templates/` | Spec, plan, change request, commit plan, review report and pull request |
 | Policy | `.jotta/policy/` | Permissions, human gates, budget and model routing |
-| Memory | `.jotta/memory/learnings.md` | Durable, confirmed learnings |
+| Memory | `.jotta/memory/learnings.md` | Durable learnings a person confirmed from the [proposals](./learnings.md) |
 
 ## Computational sensors
 

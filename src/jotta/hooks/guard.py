@@ -48,6 +48,7 @@ OPERATOR_CHARACTERS = set(";&|()")
 COMMAND_PREFIXES = {"sudo", "env", "command", "exec", "nohup", "time", "xargs"}
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 UNRESOLVED = re.compile(r"[$`*?~{]")
+LEARNINGS = Path(".jotta") / "memory" / "learnings.md"
 PROTECTION_ENDPOINT = re.compile(r"/branches/[^/\s]+/protection|/rulesets")
 API_FIELD_FLAGS = {"-f", "-F", "--field", "--raw-field", "--input"}
 
@@ -169,10 +170,13 @@ def check_jotta(words: list[str]) -> Decision:
         return deny("widen-scope", "only the user may widen the task scope with 'jotta scope allow'")
     if arguments[:2] == ["devcontainer", "init"]:
         return deny("edit-container", CONTAINER_REASON)
+    if arguments[:2] in (["learn", "approve"], ["learn", "reject"]):
+        return deny("approve-learning", LEARNING_REASON)
     return ALLOW
 
 
 CONTAINER_REASON = "only a person changes the container that isolates the agent"
+LEARNING_REASON = "only a person confirms a learning; propose it with 'jotta learn propose'"
 
 
 def in_container_config(path: str, cwd: Path, root: Path) -> bool:
@@ -240,6 +244,8 @@ def evaluate(payload: JSONDict, root: Path) -> Decision:
             return deny("read-secrets", f"{path!r} may hold credentials")
         if path and tool in EDIT_TOOLS and in_container_config(path, cwd, root):
             return deny("edit-container", CONTAINER_REASON)
+        if path and tool in EDIT_TOOLS and (cwd / path).resolve() == (root / LEARNINGS).resolve():
+            return deny("approve-learning", LEARNING_REASON)
     if tool in SEARCH_TOOLS:
         path = str(tool_input.get("path") or "")
         if path and is_secret(path):

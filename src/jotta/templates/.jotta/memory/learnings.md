@@ -2,6 +2,8 @@
 
 Record only durable knowledge. Do not record progress, logs, secrets or transient failures.
 
+Entries reach this file through `jotta learn approve`, after a person reviews a proposal from `jotta learn list`. Agents propose with `jotta learn propose` and never edit this file.
+
 ## 2026-10-26: merge strategy
 
 - Scope: GitHub

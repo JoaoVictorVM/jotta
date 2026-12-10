@@ -20,6 +20,7 @@ from jotta.commands import (
     evals,
     gates,
     install,
+    learn,
     loop,
     mcp,
     research,
@@ -33,6 +34,7 @@ from jotta.commands import (
 from jotta.core.paths import ProjectNotFoundError, ProjectPaths, find_root
 from jotta.hooks import command as hook_command
 from jotta.isolation import orca
+from jotta.memory import learnings
 from jotta.quality import detect, runner
 from jotta.routing import router
 
@@ -282,6 +284,30 @@ def _add_devcontainer_command(subparsers: SubParsers) -> None:
     sub.add_parser("check", help="Check .devcontainer/devcontainer.json against the container's trust model.")
 
 
+def _add_learn_command(subparsers: SubParsers) -> None:
+    parser = subparsers.add_parser("learn", help="Review the learnings Jotta proposes from failures and corrections.")
+    parser.set_defaults(handler=lambda args, paths: learn.run(paths, args))
+    sub = parser.add_subparsers(dest="learn_command", required=True, metavar="<learn-command>")
+    listing = sub.add_parser("list", help="List the proposals waiting for review.")
+    listing.add_argument("--all", action="store_true", help="include confirmed and rejected proposals")
+    scan = sub.add_parser("scan", help="Propose learnings from the new hook blocks, failures, retries and corrections.")
+    scan.add_argument("--transcript", help="a session transcript to read user corrections from")
+    propose = sub.add_parser("propose", help="Propose a learning by hand; it waits for approval.")
+    propose.add_argument("--title", required=True)
+    propose.add_argument("--learning", required=True)
+    propose.add_argument("--scope", choices=learnings.SCOPES, default="project")
+    propose.add_argument("--evidence", required=True, help="a path, command or reference that supports it")
+    approve = sub.add_parser("approve", help="Confirm a proposal and write it to .jotta/memory/learnings.md.")
+    approve.add_argument("id")
+    approve.add_argument("--title", help="replace the proposed title")
+    approve.add_argument("--learning", help="replace the proposed text")
+    approve.add_argument("--scope", choices=learnings.SCOPES, help="replace the proposed scope")
+    approve.add_argument("--applies-to", default="agents working in this project")
+    reject = sub.add_parser("reject", help="Reject a proposal; later scans do not reopen it.")
+    reject.add_argument("id")
+    reject.add_argument("--reason")
+
+
 def _add_mcp_command(subparsers: SubParsers) -> None:
     mcp_parser = subparsers.add_parser("mcp", help="Add the optional MCP servers to .mcp.json.")
     mcp_parser.set_defaults(handler=lambda args, paths: mcp.run(paths, args))
@@ -453,6 +479,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_app_command(subparsers)
     _add_mcp_command(subparsers)
     _add_devcontainer_command(subparsers)
+    _add_learn_command(subparsers)
     _add_adapter_command(subparsers)
     _add_usage_command(subparsers)
     _add_eval_command(subparsers)
