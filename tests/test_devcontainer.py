@@ -120,6 +120,8 @@ def test_the_loop_records_whether_it_runs_in_the_container(
 def test_the_firewall_script_is_valid_and_leaves_the_network_open_by_default(project: Path) -> None:
     devcontainer.init(ProjectPaths(project))
     script = project / ".devcontainer" / "init-firewall.sh"
-    assert subprocess.run(["sh", "-n", str(script)], check=False).returncode == 0
-    result = subprocess.run(["sh", str(script)], capture_output=True, text=True, env={"PATH": ""}, check=False)
+    shell = shutil.which("sh")
+    assert shell is not None
+    assert subprocess.run([shell, "-n", str(script)], check=False).returncode == 0
+    result = subprocess.run([shell, str(script)], capture_output=True, text=True, env={"PATH": ""}, check=False)
     assert (result.returncode, result.stdout.strip()) == (0, "jotta devcontainer: network open")
