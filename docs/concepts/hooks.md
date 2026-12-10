@@ -27,6 +27,7 @@ Each rule matches an entry in the `deny` list of `.jotta/policy/permissions.md`.
 | `delete-outside-project` | Recursive `rm` of the project root, of anything outside it, or of a target that cannot be verified because it uses variables, globs or `~` |
 | `widen-scope` | An agent running `jotta scope allow`, directly or through `python -m jotta` |
 | `edit-container` | An agent editing a file under `.devcontainer/` or running `jotta devcontainer init`, so it cannot loosen the [container](./devcontainer.md) that isolates it |
+| `approve-learning` | An agent running `jotta learn approve` or `jotta learn reject`, or editing `.jotta/memory/learnings.md`, since only a person confirms a [learning](./learnings.md) |
 
 Shell commands are split on `;`, `&&`, `||`, `|` and newlines, and environment assignments and wrappers such as `sudo` and `env` are skipped, so a forbidden command cannot hide behind another one.
 
@@ -88,6 +89,8 @@ Otherwise the hook exits with code 2 and tells the agent which profile to run, o
 ```
 
 A `null` profile disables the check for that run profile. To avoid an endless loop, after `max_consecutive_blocks` refusals in a row for the same task the agent may stop, but the run is marked `blocked` with the missing receipt as the blocker, so the task is never recorded as done without its gate.
+
+When the hook lets the turn end, it also turns the session's new hook blocks, repeated quality failures, retried tasks and user corrections into [learning proposals](./learnings.md). It reads the corrections from the `transcript_path` of the event. A scan error is reported on stderr and never changes the decision.
 
 ## `jotta hook session-start`
 
