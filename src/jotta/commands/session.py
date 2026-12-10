@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, load_json, now, print_json, write_json_atomic
+from jotta.memory import learnings
 from jotta.quality import init_script
 from jotta.quality.runner import compact, execute_profile
 
@@ -121,6 +122,7 @@ def start(paths: ProjectPaths, *, skip_init: bool = False, timeout: float = INIT
         "recent_commits": recent_commits(paths),
         "next_action": action,
         "instruction": NEXT_ACTIONS[action],
+        "learning_proposals": len(learnings.pending(paths)),
     }
     paths.state.mkdir(parents=True, exist_ok=True)
     write_json_atomic(paths.state / "session.json", report)
@@ -149,6 +151,10 @@ def context(report: JSONDict) -> str:
     ]
     if state.get("blocker"):
         lines.append(f"- Blocker: {state['blocker']}")
+    if report.get("learning_proposals"):
+        lines.append(
+            f"- Learning proposals: {report['learning_proposals']} waiting for the user's review (`jotta learn list`)"
+        )
     for name, step in (("Init", init), ("Smoke", smoke)):
         if step["status"] in {"failed", "timeout"}:
             lines += ["", f"## {name} output", "", "```text", *failing_lines(step), "```"]

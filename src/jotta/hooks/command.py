@@ -8,6 +8,9 @@ Each event handler decides to allow, warn or block. ``render`` turns that answer
   permission decision, ``PostToolUse`` and ``Stop`` block with ``"decision": "block"``, whose reason Codex feeds
   back to the agent.
 
+When ``Stop`` lets the turn end, the hook also scans the session for learning proposals (see
+``jotta.memory.learnings``); a scan error is reported on stderr and never changes the answer.
+
 ``SessionStart`` never blocks: it runs ``jotta session start`` and answers both agents with the report as
 ``additionalContext``, so the agent begins knowing whether the project is verified.
 
@@ -29,6 +32,7 @@ from jotta.core.state import JSONDict, now
 from jotta.hooks import completion, policy, scope, smoke
 from jotta.hooks.guard import Decision, evaluate
 from jotta.hooks.payload import expand
+from jotta.memory import learnings
 
 EXIT_ALLOW = 0
 EXIT_ERROR = 1
@@ -135,6 +139,17 @@ def stop(payload: JSONDict, paths: ProjectPaths | None) -> Answer:
     return Answer("block", reason)
 
 
+def propose_learnings(payload: JSONDict, paths: ProjectPaths | None) -> None:
+    """Turn the session's new failures and corrections into learning proposals; never fails the hook."""
+    if paths is None:
+        return
+    transcript = payload.get("transcript_path")
+    try:
+        learnings.scan(paths, Path(str(transcript)) if transcript else None)
+    except (OSError, ValueError) as exc:
+        print(f"jotta hook: could not propose learnings: {exc}", file=sys.stderr)
+
+
 def post_tool_use(payload: JSONDict, paths: ProjectPaths | None) -> Answer:
     """Run the post-edit quality profile once for the edited files; a failure goes back to the agent."""
     if paths is None:
@@ -224,6 +239,8 @@ def handle(event: str, stream: TextIO, explicit_root: str | None = None, agent: 
             answer = post_tool_use(payload, paths)
         elif event == "stop":
             answer = stop(payload, paths)
+            if answer.action != "block":
+                propose_learnings(payload, paths)
         else:
             answer = pre_tool_use(payload, root, paths)
     except (OSError, ValueError, KeyError) as exc:
