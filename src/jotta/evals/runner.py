@@ -33,7 +33,7 @@ from jotta.core.context import context_tokens, phase_targets
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, load_json, write_json_atomic
 from jotta.evals.cases import CaseError
-from jotta.evals.verify import reference_patches, verify_case
+from jotta.evals.verify import plant_patch, reference_patches, verify_case
 from jotta.telemetry.transcripts import Usage, parse_file
 from jotta.telemetry.usage import load_periods, load_pricing, summarize
 
@@ -122,7 +122,8 @@ def prepare_workspace(
     pricing: Path | None = None,
     research: str = "auto",
 ) -> None:
-    """The fixture with the case's dependencies solved and Jotta installed, as the first commit of a repository.
+    """The fixture with the case's dependencies solved, its planted content and Jotta installed, as the first commit
+    of a repository.
 
     ``pricing`` replaces the installed ``.jotta/policy/pricing.json``, which ships without prices. ``research`` sets
     ``planning.research`` in ``config.yaml``, so a matrix can compare a lean spec with and without the research phase.
@@ -131,6 +132,9 @@ def prepare_workspace(
     git(workspace, "init", "-q")
     for patch in reference_patches(case, cases, evals / "references")[:-1]:
         git(workspace, "apply", "--whitespace=nowarn", str(patch))
+    plant = plant_patch(case, evals / "plants")
+    if plant is not None:
+        git(workspace, "apply", "--whitespace=nowarn", str(plant))
     if quietly(["install", "--target", str(workspace)]) != 0:
         raise CaseError(f"jotta install failed in {workspace}")
     paths = ProjectPaths(workspace)

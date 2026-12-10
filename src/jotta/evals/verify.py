@@ -117,6 +117,16 @@ def reference_patches(case: JSONDict, cases: list[JSONDict], references: Path) -
     return patches
 
 
+def plant_patch(case: JSONDict, plants: Path) -> Path | None:
+    """The patch that plants content in the fixture before ``case`` runs, or ``None`` when the case plants nothing."""
+    if "plant" not in case:
+        return None
+    path = plants / f"{case['plant']}.patch"
+    if not path.is_file():
+        raise CaseError(f"missing plant patch: {path.name}")
+    return path
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m jotta.evals.verify", description=__doc__.splitlines()[0])
     parser.add_argument("case", help="the case id, such as tasks-api-f01-status-filter")
