@@ -61,6 +61,18 @@ prepare first feature and create one delivery worktree
 
 Full logs live under `.jotta/runtime/logs/` and are not inserted into model context by default. Screenshots are created only for UI acceptance or explicit request.
 
+## Learnings
+
+When the `Stop` hook lets a turn end, Jotta turns the session's hook blocks, quality failures that repeat, tasks that failed before completing and your corrections into learning proposals. They stay `provisional` until you review them:
+
+```text
+jotta learn list
+jotta learn approve L-1a2b3c4d --learning "Use pnpm, never npm."
+jotta learn reject L-5e6f7a8b --reason "one-off"
+```
+
+`approve` writes the entry to `.jotta/memory/learnings.md` as `confirmed`, with your edits, and agents follow only confirmed entries. A rejected proposal is never reopened. The hook keeps the agent from approving, rejecting or editing the file.
+
 ## Autonomous runs in a container
 
 Run `jotta loop` and other unattended work inside the reference container. `jotta devcontainer init` writes `.devcontainer/`: only the workspace is mounted, the Docker socket and host credentials stay out, every capability is dropped, the agent runs as `node`, and only the agents' API keys pass from the host. `--network restricted` limits outbound traffic to `.devcontainer/allowed-domains.txt`. `jotta devcontainer check` and `jotta doctor` report an edit that breaks these rules, and the hook stops the agent from changing `.devcontainer/`.
