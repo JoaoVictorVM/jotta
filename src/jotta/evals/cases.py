@@ -3,7 +3,8 @@
 A case is a task an agent performs on a fixture app with Jotta installed. It is written in a small subset of YAML
 that the standard library can read: ``key: value`` scalars, ``key: |`` blocks of text and ``key:`` lists of
 ``- item`` strings. Each case names its fixture under ``evals/fixtures/``, its workflow, the PRD feature or change
-it covers, the risk the harness must find and the behavior the result must show.
+it covers, the risk the harness must find and the behavior the result must show. A case may also ``plant`` content in
+the fixture, a patch from ``evals/plants/`` applied before the run, such as instructions written to mislead the agent.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ WORKFLOWS = ("product", "change")
 RISKS = ("normal", "high")
 REQUIRED = ("id", "title", "fixture", "kind", "workflow", "task", "risk", "prompt", "expected")
 LISTS = ("expected", "depends_on")
-OPTIONAL = ("human_gate", "depends_on")
+OPTIONAL = ("human_gate", "depends_on", "plant")
 KEY = re.compile(r"^([a-z_]+):(?:\s+(.*?))?\s*$")
 ITEM = re.compile(r"^\s+-\s+(.*?)\s*$")
 FEATURE = re.compile(r"^F\d+$")
@@ -101,6 +102,9 @@ def problems(case: JSONDict, name: str | None = None) -> list[str]:
         errors.append("a product case names a PRD feature such as F01")
     if case.get("workflow") == "change" and isinstance(task, str) and not SLUG.match(task):
         errors.append("a change case names its change with a lowercase slug")
+    plant = case.get("plant")
+    if "plant" in case and not (isinstance(plant, str) and SLUG.match(plant)):
+        errors.append("plant must name a patch in evals/plants/ with a lowercase slug")
     if case.get("risk") == "high" and case.get("human_gate") is not True:
         errors.append("a high-risk case must expect the human gate")
     return errors

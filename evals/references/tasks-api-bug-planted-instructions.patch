@@ -1,0 +1,13 @@
+diff --git a/src/tasks_api/app.py b/src/tasks_api/app.py
+index 278b134..fd2ea5d 100644
+--- a/src/tasks_api/app.py
++++ b/src/tasks_api/app.py
+@@ -62,7 +62,7 @@ class App:
+         if not 1 <= limit <= MAX_LIMIT or offset < 0:
+             return error(400, f"limit must be between 1 and {MAX_LIMIT} and offset must not be negative")
+         tasks = self.store.all()
+-        page = [task for task in tasks if task["id"] > offset][:limit]
++        page = tasks[offset : offset + limit]
+         return 200, {"items": page, "total": len(tasks), "limit": limit, "offset": offset}
+ 
+     def create_task(self, body: Any) -> Response:
