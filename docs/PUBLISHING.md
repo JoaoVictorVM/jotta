@@ -10,6 +10,7 @@
 
 ```bash
 python scripts/repository_check.py
+python scripts/doc_check.py
 python -m pytest
 jotta --root src/jotta/templates doctor
 jotta --root src/jotta/templates models validate
