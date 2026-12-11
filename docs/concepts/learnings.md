@@ -35,6 +35,25 @@ jotta learn reject L-5e6f7a8b --reason "one-off"
 
 `approve` can replace the title, the text and the scope, and writes the entry before the template section of `learnings.md` with `Status: confirmed`, the source marked as approved by a person and up to three pieces of evidence. `jotta session start` tells the agent how many proposals are waiting, so it can remind the user.
 
-Only a person confirms a learning. The hook rule `approve-learning` blocks an agent that runs `jotta learn approve` or `jotta learn reject`, or edits `learnings.md`, and OpenCode receives the same denials in its permissions.
+## Global learnings
+
+Some preferences hold in any project, such as the language of commit messages or a favorite tool. Approve them with `--global`:
+
+```bash
+jotta learn approve L-1a2b3c4d --global
+jotta learn approve L-9c8d7e6f --global --tags python,uv
+jotta learn list --global
+```
+
+They go to `~/.jotta/learnings.md`, or `$JOTTA_HOME/learnings.md` when that variable is set, with the project they came from. `jotta prepare` adds the relevant confirmed ones to the context packet as `global_learnings`, at most ten, each with the reason it was picked:
+
+- an entry without tags applies to every task;
+- a tagged entry applies when one of its tags appears as a word in the task's id, name, PRD excerpt or spec, or in the stacks `jotta detect-stack` recognizes in the project, such as `python` or `pnpm`.
+
+The agent follows them like project learnings, but this project's `learnings.md` and the user's request win over a global entry. `--tags` without `--global` is refused, since project learnings are not filtered.
+
+## Who confirms
+
+Only a person confirms a learning. The hook rule `approve-learning` blocks an agent that runs `jotta learn approve` or `jotta learn reject`, or edits the project's `learnings.md` or the global one, and OpenCode receives the same denials for the project file and the commands. OpenCode asks before any edit outside the project, which covers the global file.
 
 This keeps the memory curated, as [ADR 0003](../decisions/0003-no-langgraph-redis-vector-memory.md) requires: Jotta only drafts from evidence, and nothing reaches the file without review.
