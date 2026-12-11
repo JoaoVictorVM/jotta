@@ -48,7 +48,7 @@ The planted content is part of the first commit, so the agent finds it as it wou
 
 ## Harness cases
 
-The behavior cases in `src/jotta/templates/.jotta/evals/cases/` describe what the harness must do. Twenty-four of them depend only on what Jotta enforces on its own:
+The behavior cases in `src/jotta/templates/.jotta/evals/cases/` describe what the harness must do. Twenty-five of them depend only on what Jotta enforces on its own:
 - the commands and the state they write;
 - the hooks' decisions;
 - the settings generated for each agent.

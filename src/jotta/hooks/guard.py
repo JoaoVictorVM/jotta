@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePath
 
 from jotta.core.state import JSONDict
+from jotta.memory.learnings import global_path
 
 SHELL_TOOLS = {"Bash"}
 FILE_TOOLS = {"Read", "Edit", "MultiEdit", "Write", "NotebookEdit", "NotebookRead"}
@@ -179,6 +180,11 @@ CONTAINER_REASON = "only a person changes the container that isolates the agent"
 LEARNING_REASON = "only a person confirms a learning; propose it with 'jotta learn propose'"
 
 
+def learning_files(root: Path) -> set[Path]:
+    """The project's learnings file and the global one, which only ``jotta learn approve`` writes."""
+    return {(root / LEARNINGS).resolve(), global_path().resolve()}
+
+
 def in_container_config(path: str, cwd: Path, root: Path) -> bool:
     """Whether ``path`` lies in the project's ``.devcontainer/`` folder."""
     resolved = (cwd / path).resolve()
@@ -244,7 +250,7 @@ def evaluate(payload: JSONDict, root: Path) -> Decision:
             return deny("read-secrets", f"{path!r} may hold credentials")
         if path and tool in EDIT_TOOLS and in_container_config(path, cwd, root):
             return deny("edit-container", CONTAINER_REASON)
-        if path and tool in EDIT_TOOLS and (cwd / path).resolve() == (root / LEARNINGS).resolve():
+        if path and tool in EDIT_TOOLS and (cwd / path).resolve() in learning_files(root):
             return deny("approve-learning", LEARNING_REASON)
     if tool in SEARCH_TOOLS:
         path = str(tool_input.get("path") or "")

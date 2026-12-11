@@ -12,12 +12,17 @@ The scan is incremental and idempotent: it remembers what it already read, and a
 proposal adds evidence to it instead of creating another. A rejected proposal stays rejected. ``approve`` is the
 only way into ``.jotta/memory/learnings.md``: it writes the entry with ``Status: confirmed``. The ``PreToolUse``
 guard keeps the agent from approving, rejecting or editing that file, so the promotion is always a person's call.
+
+``approve --global`` writes to ``~/.jotta/learnings.md`` instead (``$JOTTA_HOME/learnings.md`` when set), for
+preferences and lessons that hold in any project. ``relevant_global`` picks the confirmed global entries that apply to
+a task: an entry without tags applies everywhere, and a tagged one only when a tag appears in the task's context.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -27,6 +32,16 @@ from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, load_json, now, write_json_atomic
 
 PROPOSALS = "learning-proposals.json"
+PROJECT_HEADER = "# Learnings\n"
+GLOBAL_HEADER = (
+    "# Global learnings\n\n"
+    "Preferences and lessons that hold in any project. Entries reach this file through "
+    "`jotta learn approve --global`, and `jotta prepare` puts the relevant confirmed ones in each task's context "
+    "packet: an entry without tags applies to every task, and a tagged one only when a tag appears in the task.\n"
+)
+MAX_GLOBAL = 10
+FIELD = re.compile(r"^-\s+([A-Za-z][A-Za-z ]*):\s*(.*?)\s*$")
+DATED = re.compile(r"^\d{4}-\d{2}-\d{2}:\s*")
 STATUSES = ("provisional", "confirmed", "rejected")
 SCOPES = ("project", "code", "process", "GitHub")
 REPEATED_FAILURES = 2
@@ -46,6 +61,56 @@ def proposals_path(paths: ProjectPaths) -> Path:
 
 def learnings_path(paths: ProjectPaths) -> Path:
     return paths.harness / "memory" / "learnings.md"
+
+
+def jotta_home() -> Path:
+    """The user's Jotta folder: ``$JOTTA_HOME``, or ``~/.jotta``."""
+    return Path(os.environ.get("JOTTA_HOME") or Path.home() / ".jotta")
+
+
+def global_path() -> Path:
+    return jotta_home() / "learnings.md"
+
+
+def tag_list(value: str | None) -> list[str]:
+    return [tag.strip().lower() for tag in (value or "").split(",") if tag.strip()]
+
+
+def parse_entries(text: str) -> list[JSONDict]:
+    """The entries of a learnings file: each ``## `` heading with its ``- Field: value`` lines, without the template."""
+    entries: list[JSONDict] = []
+    current: JSONDict | None = None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            heading = line[3:].strip()
+            current = None if heading.lower() == "template" else {"title": DATED.sub("", heading)}
+            if current is not None:
+                entries.append(current)
+        elif current is not None and (match := FIELD.match(line)):
+            current[match.group(1).strip().lower().replace(" ", "_")] = match.group(2)
+    return entries
+
+
+def relevant_global(context: str, path: Path | None = None) -> list[JSONDict]:
+    """The confirmed global learnings that apply to a task whose context, such as its PRD excerpt, spec and stack,
+    is ``context``: those without tags, and those with a tag that appears in it as a word."""
+    source = path or global_path()
+    try:
+        text = source.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    words = set(re.findall(r"[a-z0-9][a-z0-9.+#-]*", context.lower()))
+    found = []
+    for item in parse_entries(text):
+        if str(item.get("status", "")).lower() != "confirmed" or not item.get("learning"):
+            continue
+        tags = tag_list(item.get("tags"))
+        matched = [tag for tag in tags if tag in words]
+        if tags and not matched:
+            continue
+        reason = "matched " + ", ".join(matched) if matched else "applies to every project"
+        found.append({"title": item["title"], "learning": item["learning"], "tags": tags, "reason": reason})
+    return found[:MAX_GLOBAL]
 
 
 def load(paths: ProjectPaths) -> JSONDict:
@@ -277,22 +342,23 @@ def find(data: JSONDict, identifier: str) -> JSONDict:
     raise KeyError(f"no learning proposal {identifier}")
 
 
-def entry(proposal: JSONDict, applies_to: str) -> str:
+def entry(proposal: JSONDict, applies_to: str, tags: list[str] | None = None, project: str | None = None) -> str:
     evidence = "; ".join(proposal.get("evidence", [])[:3]) or "none recorded"
+    origin = f" in {project}" if project else ""
     return (
         f"## {date.today().isoformat()}: {proposal['title']}\n\n"
         f"- Scope: {proposal['scope']}\n"
         "- Status: confirmed\n"
-        f"- Source: {proposal['source']}, approved by a person\n"
+        f"- Source: {proposal['source']}, approved by a person{origin}\n"
         f"- Evidence: {evidence}\n"
         f"- Learning: {proposal['learning']}\n"
-        f"- Applies to: {applies_to}\n"
+        f"- Applies to: {applies_to}\n" + (f"- Tags: {', '.join(tags)}\n" if tags else "")
     )
 
 
-def write_entry(path: Path, text: str) -> None:
-    """Add ``text`` before the template section of ``learnings.md``, or at its end."""
-    current = path.read_text(encoding="utf-8") if path.is_file() else "# Learnings\n"
+def write_entry(path: Path, text: str, header: str = PROJECT_HEADER) -> None:
+    """Add ``text`` before the template section of a learnings file, or at its end, creating it with ``header``."""
+    current = path.read_text(encoding="utf-8") if path.is_file() else header
     marker = "\n## Template"
     if marker in current:
         head, tail = current.split(marker, 1)
@@ -310,17 +376,26 @@ def approve(
     title: str | None = None,
     learning: str | None = None,
     scope: str | None = None,
-    applies_to: str = "agents working in this project",
+    applies_to: str | None = None,
+    global_: bool = False,
+    tags: list[str] | None = None,
 ) -> JSONDict:
-    """Confirm a proposal, with a person's edits, and write it to ``learnings.md``."""
+    """Confirm a proposal, with a person's edits, and write it to the project's ``learnings.md``, or with
+    ``global_`` to the global file, where ``tags`` limit the tasks it reaches."""
     data = load(paths)
     proposal = find(data, identifier)
     if proposal["status"] != "provisional":
         raise ValueError(f"{identifier} is already {proposal['status']}")
+    if tags and not global_:
+        raise ValueError("tags apply only to a global learning; add --global")
     edits = {"title": title, "learning": learning, "scope": scope}
     proposal.update({key: value for key, value in edits.items() if value})
-    write_entry(learnings_path(paths), entry(proposal, applies_to))
-    proposal.update({"status": "confirmed", "decided_at": now()})
+    if global_:
+        text = entry(proposal, applies_to or "any project", tags, project=paths.root.name)
+        write_entry(global_path(), text, GLOBAL_HEADER)
+    else:
+        write_entry(learnings_path(paths), entry(proposal, applies_to or "agents working in this project"))
+    proposal.update({"status": "confirmed", "decided_at": now(), "destination": "global" if global_ else "project"})
     save(paths, data)
     return proposal
 

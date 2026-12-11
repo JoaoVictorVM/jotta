@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pytest
 
 from jotta.cli import main
 from jotta.commands import session
-from jotta.core.paths import ProjectPaths
+from jotta.core.paths import ProjectPaths, templates_root
 from jotta.core.state import JSONDict
 from jotta.hooks.guard import evaluate
 from jotta.memory import learnings
@@ -246,3 +247,103 @@ def test_the_agent_cannot_edit_the_learnings_file(tmp_path: Path) -> None:
         assert evaluate(
             {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(tmp_path)}, tmp_path
         ).allowed
+
+
+GLOBAL = """# Global learnings
+
+## 2026-12-01: Commit language
+
+- Status: confirmed
+- Learning: Write commit descriptions in lowercase pt-BR.
+
+## 2026-12-02: Python tooling
+
+- Status: confirmed
+- Learning: Use uv to run Python tools.
+- Tags: python, uv
+
+## 2026-12-03: Draft
+
+- Status: provisional
+- Learning: Not reviewed yet.
+
+## Template
+
+### YYYY-MM-DD: title
+
+- Status: confirmed
+- Learning: short description
+"""
+
+
+def prepared_packet(project: Path, capsys: pytest.CaptureFixture[str]) -> JSONDict:
+    (project / ".planning" / "PRD.md").write_text(PRD, encoding="utf-8")
+    gates = project / ".jotta" / "sensors" / "computational" / "gates.json"
+    data = json.loads(gates.read_text(encoding="utf-8"))
+    data["prepare"] = {"require_green_smoke": False}
+    gates.write_text(json.dumps(data), encoding="utf-8")
+    assert jotta(project, capsys, "sync-tasks")[0] == 0
+    assert jotta(project, capsys, "prepare", "F03")[0] == 0
+    packet: JSONDict = json.loads(
+        (project / ".jotta" / "runtime" / "context" / "f03-implementer.json").read_text(encoding="utf-8")
+    )
+    return packet
+
+
+def test_only_confirmed_and_relevant_global_learnings_are_picked(tmp_path: Path) -> None:
+    path = tmp_path / "learnings.md"
+    path.write_text(GLOBAL, encoding="utf-8")
+    titles = [item["title"] for item in learnings.relevant_global("F03 home screen in react", path)]
+    assert titles == ["Commit language"]
+    [general, python] = learnings.relevant_global("a python api with pytest", path)
+    assert general["reason"] == "applies to every project"
+    assert python == {
+        "title": "Python tooling",
+        "learning": "Use uv to run Python tools.",
+        "tags": ["python", "uv"],
+        "reason": "matched python",
+    }
+    assert learnings.relevant_global("python", tmp_path / "missing.md") == []
+    many = "".join(f"## T{index}\n\n- Status: confirmed\n- Learning: L{index}\n\n" for index in range(12))
+    path.write_text(many, encoding="utf-8")
+    assert len(learnings.relevant_global("", path)) == learnings.MAX_GLOBAL
+
+
+def test_a_preference_approved_in_one_project_reaches_another(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first, second, third = (tmp_path / name for name in ("api", "worker", "site"))
+    for root in (first, second, third):
+        shutil.copytree(templates_root(), root, ignore=shutil.ignore_patterns("runtime", "__pycache__"))
+    (second / "pyproject.toml").write_text('[project]\nname = "worker"\n', encoding="utf-8")
+
+    proposal = learnings.propose(ProjectPaths(first), "Python tooling", "Use uv to run tools.", "code", "uv.lock")
+    general = learnings.propose(ProjectPaths(first), "Commits", "Write commits in pt-BR.", "process", "git log")
+    code, result = jotta(first, capsys, "learn", "approve", proposal["id"], "--global", "--tags", "python, uv")
+    assert code == 0 and result["proposal"]["destination"] == "global"
+    assert jotta(first, capsys, "learn", "approve", general["id"], "--global")[0] == 0
+    text = learnings.global_path().read_text(encoding="utf-8")
+    assert text.startswith("# Global learnings\n") and "- Source: proposed, approved by a person in api\n" in text
+    assert "- Tags: python, uv\n" in text and "- Applies to: any project\n" in text
+    assert "Python tooling" not in learnings.learnings_path(ProjectPaths(first)).read_text(encoding="utf-8")
+
+    listed = jotta(third, capsys, "learn", "list", "--global")[1]
+    assert [item["title"] for item in listed["learnings"]] == ["Python tooling", "Commits"]
+    worker = prepared_packet(second, capsys)["global_learnings"]
+    assert [(item["title"], item["reason"]) for item in worker] == [
+        ("Python tooling", "matched python"),
+        ("Commits", "applies to every project"),
+    ]
+    assert [item["title"] for item in prepared_packet(third, capsys)["global_learnings"]] == ["Commits"]
+
+
+def test_tags_need_a_global_learning(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    proposal = learnings.propose(ProjectPaths(project), "Ports", "Apps use 4100.", "project", "config.yaml")
+    code, result = jotta(project, capsys, "learn", "approve", proposal["id"], "--tags", "node")
+    assert (code, result["error"]) == (2, "tags apply only to a global learning; add --global")
+    assert jotta(project, capsys, "learn", "list", "--global")[1]["learnings"] == []
+
+
+def test_the_agent_cannot_edit_the_global_learnings(tmp_path: Path) -> None:
+    payload = {"tool_name": "Write", "tool_input": {"file_path": str(learnings.global_path())}, "cwd": str(tmp_path)}
+    assert evaluate(payload, tmp_path).rule == "approve-learning"

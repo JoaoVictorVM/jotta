@@ -27,7 +27,8 @@ from jotta.core.state import (
 )
 from jotta.hooks.policy import load_gates
 from jotta.isolation.orca import OrcaError, cleanup, create_worktree
-from jotta.quality import freshness
+from jotta.memory import learnings
+from jotta.quality import detect, freshness
 from jotta.routing import router
 from jotta.telemetry import measure, otel
 from jotta.telemetry.usage import close_period, open_period
@@ -81,6 +82,13 @@ def _route_task(role: str, effective_profile: str) -> str:
     if role == "implementer":
         return "implement-feature-high-risk" if effective_profile == "strict" else "implement-feature"
     return ROLE_ROUTES.get(role, "implement-feature")
+
+
+def global_learnings(paths: ProjectPaths, task: JSONDict, excerpt: str, spec_text: str) -> list[JSONDict]:
+    """The confirmed global learnings relevant to the task, its PRD excerpt, its spec and the project's stack."""
+    stacks = [f"{stack.name} {stack.manager}" for stack in detect.detect(paths.root)]
+    context = " ".join([str(task.get("id", "")), str(task.get("name", "")), excerpt, spec_text, *stacks])
+    return learnings.relevant_global(context)
 
 
 def prepare(paths: ProjectPaths, args: argparse.Namespace) -> int:
@@ -166,6 +174,7 @@ def prepare(paths: ProjectPaths, args: argparse.Namespace) -> int:
         "allowed_paths": unique([*paths_from_spec(spec_text), *(normalize(path) for path in args.allow or [])]),
         "scope_enforcement": enforcement_for(effective_profile),
         "scope_additions": [],
+        "global_learnings": global_learnings(paths, task, excerpt, spec_text),
     }
     packet["estimated_tokens"] = estimate_tokens(json.dumps(packet, ensure_ascii=False))
     safe = re.sub(r"[^a-z0-9-]+", "-", task["id"].lower()).strip("-") or "task"

@@ -27,7 +27,7 @@ Each rule matches an entry in the `deny` list of `.jotta/policy/permissions.md`.
 | `delete-outside-project` | Recursive `rm` of the project root, of anything outside it, or of a target that cannot be verified because it uses variables, globs or `~` |
 | `widen-scope` | An agent running `jotta scope allow`, directly or through `python -m jotta` |
 | `edit-container` | An agent editing a file under `.devcontainer/` or running `jotta devcontainer init`, so it cannot loosen the [container](./devcontainer.md) that isolates it |
-| `approve-learning` | An agent running `jotta learn approve` or `jotta learn reject`, or editing `.jotta/memory/learnings.md`, since only a person confirms a [learning](./learnings.md) |
+| `approve-learning` | An agent running `jotta learn approve` or `jotta learn reject`, or editing `.jotta/memory/learnings.md` or the global `~/.jotta/learnings.md`, since only a person confirms a [learning](./learnings.md) |
 
 Shell commands are split on `;`, `&&`, `||`, `|` and newlines, and environment assignments and wrappers such as `sudo` and `env` are skipped, so a forbidden command cannot hide behind another one.
 
