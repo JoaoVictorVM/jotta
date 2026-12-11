@@ -41,6 +41,7 @@ GENERATED = (
     ".planning/changes/",
     ".planning/research/",
     ".planning/archive/",
+    ".planning/commit-plans/",
 )
 # Example artifacts and fixture apps describe other projects.
 SKIPPED_FOLDERS = ("evals/judges/calibration/", "evals/fixtures/")
@@ -90,9 +91,14 @@ def link_problems(path: Path, number: int, line: str) -> list[str]:
 
 
 def path_exists(candidate: str, path: Path, root: Path = ROOT) -> bool:
+    """Whether ``candidate`` exists: a harness path in the templates, any other in the repository.
+
+    A harness path never resolves against the repository root, where a local, untracked ``.planning/`` or
+    ``.jotta/`` would hide a reference the installed harness does not have.
+    """
     relative = candidate.rstrip("/")
-    bases = [root, root / TEMPLATES.relative_to(ROOT), path.parent]
-    return any((base / relative).exists() for base in bases)
+    base = root / TEMPLATES.relative_to(ROOT) if candidate.startswith(TEMPLATE_ROOTS) else root
+    return (base / relative).exists() or (path.parent / relative).exists()
 
 
 def path_problems(path: Path, span: str, root: Path = ROOT) -> list[str]:

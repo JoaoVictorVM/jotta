@@ -101,8 +101,10 @@ def test_paths_skip_placeholders_generated_files_and_user_code_in_templates(tmp_
         tmp_path,
         {
             "src/jotta/templates/.jotta/workflows/change.md": "# Change\n",
+            ".planning/local-notes/plan.md": "A local, untracked folder at the repository root.\n",
             template.relative_to(tmp_path).as_posix(): (
-                "Edit `src/home.py`, read `.jotta/workflows/change.md` and `.jotta/workflows/gone.md`.\n"
+                "Edit `src/home.py`, read `.jotta/workflows/change.md`, `.jotta/workflows/gone.md` and"
+                " `.planning/local-notes/`; commit plans go to `.planning/commit-plans/`.\n"
             ),
             "docs/a.md": (
                 "Logs go to `.jotta/runtime/logs/`, specs to `.planning/features/<id>/spec.md`, see `docs/*.md`,"
@@ -111,5 +113,6 @@ def test_paths_skip_placeholders_generated_files_and_user_code_in_templates(tmp_
         },
     )
     assert messages(tmp_path) == [
-        "src/jotta/templates/.jotta/skills/x/SKILL.md:1: path that does not exist: .jotta/workflows/gone.md"
+        "src/jotta/templates/.jotta/skills/x/SKILL.md:1: path that does not exist: .jotta/workflows/gone.md",
+        "src/jotta/templates/.jotta/skills/x/SKILL.md:1: path that does not exist: .planning/local-notes/",
     ]
