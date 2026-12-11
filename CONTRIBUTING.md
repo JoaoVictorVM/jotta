@@ -16,6 +16,7 @@ Execute:
 
 ```bash
 python scripts/repository_check.py
+python scripts/doc_check.py
 ruff check src tests scripts
 ruff format --check src tests scripts
 mypy
@@ -24,7 +25,7 @@ jotta --root src/jotta/templates doctor
 jotta --root src/jotta/templates models validate
 ```
 
-Skills novas ou alteradas precisam de frontmatter valido, descricao objetiva e referencias existentes. Mudancas de decisao precisam de um caso em `src/jotta/templates/.jotta/evals/cases/`.
+Skills novas ou alteradas precisam de frontmatter valido, descricao objetiva e referencias existentes. `scripts/doc_check.py`, que o CI roda, falha quando um Markdown versionado tem link relativo para arquivo inexistente, cita entre crases um caminho de `.jotta/`, `.planning/`, `src/`, `docs/`, `evals/`, `scripts/`, `tests/` ou `.github/` que nao existe, ou usa um comando, subcomando ou flag do `jotta` que o CLI nao tem. Nos arquivos do template, so `.jotta/` e `.planning/` sao conferidos, porque os outros caminhos sao do projeto do usuario. Mudancas de decisao precisam de um caso em `src/jotta/templates/.jotta/evals/cases/`.
 
 ## Falhas observadas
 

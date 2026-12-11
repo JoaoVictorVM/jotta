@@ -150,6 +150,7 @@ src/jotta/                   Python package and the jotta command
 src/jotta/templates/         Files installed into a project: .jotta/, .planning/, AGENTS.md and CLAUDE.md
 tests/                       Unit, command and installation tests
 scripts/repository_check.py  Public repository and package checks
+scripts/doc_check.py         Checks that the docs cite only files, commands and flags that exist
 docs/                        Concept guides, decision records, model assumptions and publishing guide
 AGENTS.md                    Instructions for agents developing Jotta
 CLAUDE.md                    Bridge to AGENTS.md
@@ -172,6 +173,7 @@ Run the repository checks from the Jotta source checkout:
 
 ```bash
 python scripts/repository_check.py
+python scripts/doc_check.py
 jotta --root src/jotta/templates doctor
 jotta --root src/jotta/templates models validate
 ```

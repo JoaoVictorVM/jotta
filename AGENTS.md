@@ -9,7 +9,7 @@ Instructions for agents working on the Jotta source repository. The harness that
 | `src/jotta/` | Python package and the `jotta` command |
 | `src/jotta/templates/` | Files copied into a project: `AGENTS.md`, `CLAUDE.md`, `.jotta/` and `.planning/` |
 | `tests/` | pytest suite: `tests/unit/` for modules, the top level for commands and installation |
-| `scripts/` | Repository tooling: public repository and package check |
+| `scripts/` | Repository tooling: public repository and package check, and the documentation reference check |
 | `docs/` | Human documentation |
 | `evals/` | Fixture apps, eval cases, their verifiers, reference solutions, the executable harness cases, the risk classifier dataset, the judge rubrics, the Docker image of `jotta eval run` and the versioned results of `jotta eval matrix` and the failure log; do not fix the fixtures' planted problems |
 
@@ -22,6 +22,7 @@ ruff check src tests scripts
 ruff format --check src tests scripts
 mypy
 python scripts/repository_check.py
+python scripts/doc_check.py
 jotta --root src/jotta/templates doctor
 ```
 
