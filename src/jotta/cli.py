@@ -290,6 +290,9 @@ def _add_learn_command(subparsers: SubParsers) -> None:
     sub = parser.add_subparsers(dest="learn_command", required=True, metavar="<learn-command>")
     listing = sub.add_parser("list", help="List the proposals waiting for review.")
     listing.add_argument("--all", action="store_true", help="include confirmed and rejected proposals")
+    listing.add_argument(
+        "--global", dest="global_", action="store_true", help="list the learnings in ~/.jotta/learnings.md instead"
+    )
     scan = sub.add_parser("scan", help="Propose learnings from the new hook blocks, failures, retries and corrections.")
     scan.add_argument("--transcript", help="a session transcript to read user corrections from")
     propose = sub.add_parser("propose", help="Propose a learning by hand; it waits for approval.")
@@ -302,7 +305,11 @@ def _add_learn_command(subparsers: SubParsers) -> None:
     approve.add_argument("--title", help="replace the proposed title")
     approve.add_argument("--learning", help="replace the proposed text")
     approve.add_argument("--scope", choices=learnings.SCOPES, help="replace the proposed scope")
-    approve.add_argument("--applies-to", default="agents working in this project")
+    approve.add_argument("--applies-to", help="where it influences decisions")
+    approve.add_argument(
+        "--global", dest="global_", action="store_true", help="write it to ~/.jotta/learnings.md for every project"
+    )
+    approve.add_argument("--tags", help="comma-separated words a task must mention to receive a global learning")
     reject = sub.add_parser("reject", help="Reject a proposal; later scans do not reopen it.")
     reject.add_argument("id")
     reject.add_argument("--reason")

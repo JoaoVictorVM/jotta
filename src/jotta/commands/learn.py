@@ -18,6 +18,11 @@ EXIT_INVALID = 2
 def run(paths: ProjectPaths, args: argparse.Namespace) -> int:
     """Dispatch ``jotta learn list|scan|propose|approve|reject``."""
     command = args.learn_command
+    if command == "list" and args.global_:
+        path = learnings.global_path()
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        print_json({"learnings": learnings.parse_entries(text), "path": str(path)})
+        return 0
     if command == "list":
         proposals = learnings.load(paths)["proposals"]
         shown = proposals if args.all else [item for item in proposals if item.get("status") == "provisional"]
@@ -40,6 +45,8 @@ def run(paths: ProjectPaths, args: argparse.Namespace) -> int:
                 learning=args.learning,
                 scope=args.scope,
                 applies_to=args.applies_to,
+                global_=args.global_,
+                tags=learnings.tag_list(args.tags),
             )
             print_json({"status": "confirmed", "proposal": proposal})
         else:

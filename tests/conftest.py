@@ -31,7 +31,9 @@ def project(tmp_path: Path) -> Path:
 
 @pytest.fixture(autouse=True)
 def agent_homes(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Point transcript discovery at empty folders, so no test reads the sessions of the machine running it."""
+    """Point transcript discovery and the global learnings at empty folders, so no test reads the sessions or the
+    learnings of the machine running it."""
     home = tmp_path_factory.mktemp("agent-homes")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home / "claude"))
     monkeypatch.setenv("CODEX_HOME", str(home / "codex"))
+    monkeypatch.setenv("JOTTA_HOME", str(home / "jotta"))

@@ -90,6 +90,7 @@ class Project:
             **base,
             "CLAUDE_CONFIG_DIR": str(homes / "claude"),
             "CODEX_HOME": str(homes / "codex"),
+            "JOTTA_HOME": str(homes / "jotta"),
             **self.extra_env,
         }
 
