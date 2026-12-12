@@ -208,7 +208,12 @@ def _add_quality_command(subparsers: SubParsers) -> None:
         "detect-stack", help="Detect the project's stack and fill the quality profiles that are still free."
     )
     detect_parser.add_argument("--dry-run", action="store_true", help="show the suggestion without writing")
-    detect_parser.set_defaults(handler=lambda args, paths: detect.run(paths, args.dry_run))
+    detect_parser.add_argument(
+        "--maintainability",
+        action="store_true",
+        help="also fill the optional maintainability profile: coverage, mutation testing and architecture rules",
+    )
+    detect_parser.set_defaults(handler=lambda args, paths: detect.run(paths, args.dry_run, args.maintainability))
 
 
 def _add_orca_commands(subparsers: SubParsers) -> None:

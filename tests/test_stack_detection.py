@@ -162,6 +162,7 @@ def test_detection_fills_only_the_free_profiles(project: Path, capsys: pytest.Ca
         "smoke": ["go vet ./..."],
         "feature": ["make check"],
         "full": ["go vet ./...", "go test ./...", "go build ./..."],
+        "maintainability": [],
     }
     assert data["detected"]["stacks"] == [{"name": "go", "manager": "go", "evidence": ["go.mod"]}]
     assert data["post_edit"]["profile"] == "smoke", "other sections are kept"

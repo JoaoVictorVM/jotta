@@ -88,7 +88,7 @@ Otherwise the hook exits with code 2 and tells the agent which profile to run, o
 }
 ```
 
-A `null` profile disables the check for that run profile. To avoid an endless loop, after `max_consecutive_blocks` refusals in a row for the same task the agent may stop, but the run is marked `blocked` with the missing receipt as the blocker, so the task is never recorded as done without its gate.
+`also_required` lists more profiles a run profile must pass, each with its own receipt under the same rules, such as `"also_required": { "strict": ["maintainability"] }` for the [maintainability gates](./guides-and-sensors.md#maintainability-gates). A `null` profile disables the check for that run profile. To avoid an endless loop, after `max_consecutive_blocks` refusals in a row for the same task the agent may stop, but the run is marked `blocked` with the missing receipt as the blocker, so the task is never recorded as done without its gate.
 
 When the hook lets the turn end, it also turns the session's new hook blocks, repeated quality failures, retried tasks and user corrections into [learning proposals](./learnings.md). It reads the corrections from the `transcript_path` of the event. A scan error is reported on stderr and never changes the decision.
 

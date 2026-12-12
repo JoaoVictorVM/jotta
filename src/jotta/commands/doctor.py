@@ -12,7 +12,7 @@ from jotta.core.paths import ProjectPaths
 from jotta.core.state import load_json
 from jotta.hooks import policy
 from jotta.isolation import devcontainer, orca
-from jotta.quality import detect
+from jotta.quality import detect, maintainability
 from jotta.routing import router
 
 SKILL_REFERENCE = re.compile(r"\]\((references/[^)]+)\)")
@@ -69,6 +69,7 @@ def run(paths: ProjectPaths) -> int:
     except (OSError, ValueError, KeyError) as exc:
         errors.append(f"model routing unavailable: {exc}")
     warnings.extend(detect.doctor_warnings(paths))
+    warnings.extend(maintainability.doctor_warnings(paths))
     warnings.extend(policy.doctor_warnings(paths))
     warnings.extend(devcontainer.doctor_warnings(paths))
     errors.extend(profile_permission_errors(paths))

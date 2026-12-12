@@ -231,14 +231,26 @@ def apply_detection(paths: ProjectPaths, plan: DetectionPlan) -> None:
     write_json_atomic(paths.gates, gates)
 
 
-def run(paths: ProjectPaths, dry_run: bool = False) -> int:
-    """Detect the stack, fill the free quality profiles, write the init scripts and print what changed."""
+def run(paths: ProjectPaths, dry_run: bool = False, maintainability: bool = False) -> int:
+    """Detect the stack, fill the free quality profiles, write the init scripts and print what changed.
+
+    ``maintainability`` also fills the optional ``maintainability`` profile with the coverage, mutation and
+    architecture gates the project's tools allow.
+    """
+    from jotta.quality import maintainability as gates_module
+
     plan = plan_detection(paths)
     written: list[str] = []
+    extra = gates_module.plan(paths) if maintainability else None
     if not dry_run:
         apply_detection(paths, plan)
         written = init_script.write_scripts(paths, plan.stacks)
-    print_json({"status": "dry-run" if dry_run else "detected", **plan.summary(), "init_scripts": written})
+        if extra is not None:
+            gates_module.apply(paths, extra)
+    result = {"status": "dry-run" if dry_run else "detected", **plan.summary(), "init_scripts": written}
+    if extra is not None:
+        result["maintainability"] = extra
+    print_json(result)
     return 0
 
 

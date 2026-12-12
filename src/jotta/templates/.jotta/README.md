@@ -103,6 +103,17 @@ Example:
 
 Use commands appropriate to the project. An empty profile returns `skipped`, never a false pass.
 
+The optional `maintainability` profile holds the slower gates: a minimum coverage, mutation testing and architecture rules (import-linter for Python, dependency-cruiser for JavaScript). `jotta detect-stack --maintainability` fills it with the tools the project already uses, with `maintainability.coverage_min` as the Python coverage minimum. To make `strict` require it, list it in `gates.json`:
+
+```json
+"completion": {
+  "profiles": { "lean": "smoke", "strict": "feature", "manual-classic": "feature" },
+  "also_required": { "strict": ["maintainability"] }
+}
+```
+
+The `Stop` hook then refuses to end a strict task until both `feature` and `maintainability` passed after the last edit. `jotta doctor` warns when a required profile has no commands.
+
 ## Budget gate
 
 The runtime checks `.jotta/policy/budget.json` before and after each feature. Provider usage can be recorded when the platform exposes it. At the human-gate threshold, execution stops until an explicit scoped authorization is recorded. The hard stop cannot be overridden by the harness.

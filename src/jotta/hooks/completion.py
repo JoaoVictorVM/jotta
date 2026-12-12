@@ -2,7 +2,9 @@
 
 A receipt counts when it comes from the profile the task's profile requires, or a stronger one, passed (or was
 skipped because the profile has no commands), and was written after the task was prepared and after the last code
-edit. After a few refusals in a row the agent may stop, but the run is marked ``blocked`` so the task is never
+edit. A run profile can also require other profiles, such as ``maintainability``, through
+``completion.also_required`` in ``gates.json``; each needs its own passing receipt under the same rules. After a few
+refusals in a row the agent may stop, but the run is marked ``blocked`` so the task is never
 recorded as done without its gate.
 """
 
@@ -16,6 +18,7 @@ from jotta.commands.scope import active_packet
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, load_json, now, write_json_atomic
 from jotta.hooks.smoke import state_path as post_edit_state_path
+from jotta.quality.maintainability import also_required
 
 ACTIVE_STATUSES = {"preparing", "running"}
 ACTIVE_STAGES = {"prepared", "implementing", "validating"}
@@ -111,20 +114,30 @@ def before_stop(paths: ProjectPaths, gates: JSONDict | None = None) -> StopOutco
     gates = load_json(paths.gates, {}) if gates is None else gates
     config = settings(paths, gates)
     task = str(run.get("current_task"))
-    required = config["profiles"].get(str(run.get("profile")))
-    if not required:
+    main = config["profiles"].get(str(run.get("profile")))
+    extras = also_required(gates).get(str(run.get("profile")), [])
+    requirements = [(str(main), accepted_profiles(str(main)))] if main else []
+    requirements += [(name, {name}) for name in extras if name != main]
+    if not requirements:
         return StopOutcome("not-required")
 
     packet_file = paths.root / str(run["context_packet"])
     last_edit = float(load_json(post_edit_state_path(paths), {}).get("last_edit_at") or 0.0)
     since = max(packet_file.stat().st_mtime, last_edit)
-    found = latest_receipt(paths, accepted_profiles(str(required)), since)
-    receipt = found[0] if found else None
+    missing: tuple[str, JSONDict | None] | None = None
+    for required, accepted in requirements:
+        found = latest_receipt(paths, accepted, since)
+        receipt = found[0] if found else None
+        passed = receipt is not None and receipt.get("status") in ACCEPTED_STATUSES
+        if not (passed and receipt is not None and ran_pinned_commands(receipt, gates)):
+            missing = (required, receipt)
+            break
 
     stop_state = load_json(stop_state_path(paths), {})
-    if receipt is not None and receipt.get("status") in ACCEPTED_STATUSES and ran_pinned_commands(receipt, gates):
+    if missing is None:
         write_json_atomic(stop_state_path(paths), {"task": task, "blocks": 0})
         return StopOutcome("satisfied")
+    required, receipt = missing
 
     blocks = int(stop_state.get("blocks", 0)) + 1 if stop_state.get("task") == task else 1
     if blocks > int(config["max_consecutive_blocks"]):
@@ -139,4 +152,4 @@ def before_stop(paths: ProjectPaths, gates: JSONDict | None = None) -> StopOutco
         write_json_atomic(stop_state_path(paths), {"task": task, "blocks": 0})
         return StopOutcome("released-blocked")
     write_json_atomic(stop_state_path(paths), {"task": task, "blocks": blocks})
-    return StopOutcome("blocked", missing_message(task, str(required), receipt))
+    return StopOutcome("blocked", missing_message(task, required, receipt))
