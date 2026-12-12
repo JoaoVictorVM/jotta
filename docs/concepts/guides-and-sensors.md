@@ -52,6 +52,23 @@ Each profile includes the previous one. Commands run through the detected manage
 
 A suggestion fills a profile only when the profile is empty or still holds the previous suggestion, which is recorded in the `detected` section of `gates.json`. A profile you edited is kept and reported in `kept`. `jotta doctor` warns when a profile can be filled or has no commands, and `jotta detect-stack --dry-run` shows the suggestion without writing it.
 
+### Maintainability gates
+
+The optional `maintainability` profile checks what the tests alone do not: how much of the code they cover, whether they catch changes to it, and whether the code respects its architecture. `jotta detect-stack --maintainability` fills it, under the same rule as the other profiles, with the tools the project already uses:
+
+| Stack | Coverage | Mutation testing | Architecture rules |
+|---|---|---|---|
+| Python | `pytest --cov --cov-fail-under=<min>` with `pytest-cov`, or `coverage run` and `coverage report --fail-under=<min>` | `mutmut run` | `lint-imports`, when import-linter contracts exist |
+| Node | the `coverage` script, or `vitest run --coverage` with a `@vitest/coverage-*` package, or `jest --coverage` | `stryker run` | `depcruise --config <file> .`, when a dependency-cruiser config exists |
+
+`maintainability.coverage_min` in `gates.json`, 80 by default, is the minimum of the Python commands; JavaScript tools read their thresholds from their own config. The profile runs with `jotta quality maintainability`, or when a run profile requires it through `completion.also_required`:
+
+```json
+"completion": { "also_required": { "strict": ["maintainability"] } }
+```
+
+The [`Stop` hook](./hooks.md#jotta-hook-stop) then also needs a passing `maintainability` receipt, written after the last edit, before a strict task ends. `jotta doctor` warns when a required profile does not exist or has no commands. Mutation testing is slow, so keep it out of the profile when a task cannot wait for it.
+
 ### Compact receipts
 
 `jotta quality` stores each command's full output under `.jotta/runtime/logs/` and writes a receipt to `.jotta/runtime/receipts/`. The receipt keeps the exit code and at most the configured number of lines, preferring lines that look like errors, and states how many lines were omitted. The model reads the receipt and opens the full log only when it needs to.
