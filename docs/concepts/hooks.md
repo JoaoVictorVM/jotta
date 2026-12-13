@@ -158,7 +158,7 @@ Every block and every warning, including the `Stop` refusals, is appended to `.j
 
 ## Configuring Claude Code
 
-`jotta install` adds the hooks to the project's `.claude/settings.json`, and `jotta adapter claude` adds them to an existing installation. Both keep the settings and hooks already in the file. The resulting entries are:
+`jotta install` adds the hooks to the project's `.claude/settings.json`, and `jotta adapter claude` adds them to an existing installation. Both keep the settings and hooks already in the file. With the [Claude Code plugin](./claude-code.md#plugin), the plugin provides the same hooks with `--plugin`, and `.claude/settings.json` gets none. The resulting entries are:
 
 ```json
 {

@@ -14,7 +14,7 @@ Descreva o comportamento anterior e o novo.
 
 ## Validacao
 
-- [ ] `python scripts/repository_check.py` e `python scripts/doc_check.py`
+- [ ] `python scripts/repository_check.py`, `python scripts/doc_check.py` e `python scripts/build_plugin.py --check`
 - [ ] `jotta --root src/jotta/templates doctor`
 - [ ] `ruff check src tests scripts` e `ruff format --check src tests scripts`
 - [ ] `mypy`
