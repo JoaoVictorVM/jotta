@@ -28,6 +28,9 @@ jobs:
       - name: Check documentation references
         run: python scripts/doc_check.py
 
+      - name: Check the Claude Code plugin
+        run: python scripts/build_plugin.py --check
+
       - name: Ruff lint
         run: ruff check src tests scripts
 
