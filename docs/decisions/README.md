@@ -10,6 +10,7 @@ Architecture decision records (ADRs) explain why Jotta is built the way it is. E
 | [0004](./0004-merge-commit-strategy.md) | Pull requests merge with a merge commit | Accepted |
 | [0005](./0005-own-eval-runner.md) | The evals run with a small runner of our own, not Inspect or promptfoo | Accepted |
 | [0006](./0006-keyword-risk-classifier.md) | The risk classifier stays a keyword list, measured against a labeled dataset | Accepted |
+| [0007](./0007-claude-code-plugin-marketplace.md) | Claude Code gets a plugin from a marketplace in this repository | Accepted |
 
 ## Writing a new record
 

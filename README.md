@@ -105,6 +105,8 @@ jotta doctor
 
 The workflows and skills copied into the project call the `jotta` command, so install the package in the Python environment you use in that project.
 
+In Claude Code you can install the [plugin](docs/concepts/claude-code.md#plugin) instead: `/plugin marketplace add JoaoVictorVM/jotta`, `/plugin install jotta@jotta`, and `/jotta:setup` in each project.
+
 `jotta install` copies `.jotta/`, `.planning/`, `AGENTS.md` and `CLAUDE.md`, fills the quality profiles from the detected stack, generates the Claude Code, Codex and OpenCode configuration under `.claude/`, `.codex/`, `.agents/` and `.opencode/`, creates the local planning and runtime folders and adds the harness files to the project's `.git/info/exclude`, so they stay out of commits. It never overwrites a file silently.
 
 | Option | Effect |
@@ -115,6 +117,7 @@ The workflows and skills copied into the project call the `jotta` command, so in
 | `--no-git-exclude` | Keep `.git/info/exclude` untouched, for projects that version the harness. |
 | `--mcp <name>` | Add an optional MCP server to `.mcp.json`: `docs`, `github`, `browser` or `all`; repeatable. Without it, `install` asks about each one on a terminal. See [MCP servers](docs/concepts/mcp.md). |
 | `--no-mcp` | Add no MCP server and do not ask. |
+| `--claude-plugin` | Leave the Claude Code hooks, agents and skills to the [plugin](docs/concepts/claude-code.md#plugin) and write only the permission rules to `.claude/`. |
 
 For unattended runs, `jotta devcontainer init` writes a [reference container](docs/concepts/devcontainer.md) that mounts only the workspace, keeps host credentials and the Docker socket out and drops every capability.
 
@@ -151,6 +154,7 @@ src/jotta/templates/         Files installed into a project: .jotta/, .planning/
 tests/                       Unit, command and installation tests
 scripts/repository_check.py  Public repository and package checks
 scripts/doc_check.py         Checks that the docs cite only files, commands and flags that exist
+scripts/build_plugin.py      Generates the Claude Code plugin in plugins/claude-code/ and its marketplace
 docs/                        Concept guides, decision records, model assumptions and publishing guide
 AGENTS.md                    Instructions for agents developing Jotta
 CLAUDE.md                    Bridge to AGENTS.md
@@ -174,6 +178,7 @@ Run the repository checks from the Jotta source checkout:
 ```bash
 python scripts/repository_check.py
 python scripts/doc_check.py
+python scripts/build_plugin.py --check
 jotta --root src/jotta/templates doctor
 jotta --root src/jotta/templates models validate
 ```

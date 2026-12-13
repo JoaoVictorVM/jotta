@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
+from jotta.adapters import claude
 from jotta.commands import session as session_command
 from jotta.core.paths import ProjectNotFoundError, ProjectPaths, find_root
 from jotta.core.state import JSONDict, now
@@ -222,7 +223,14 @@ def render(answer: Answer, event: str, agent: str) -> int:
     return EXIT_ALLOW
 
 
-def handle(event: str, stream: TextIO, explicit_root: str | None = None, agent: str = "claude") -> int:
+def handle(
+    event: str, stream: TextIO, explicit_root: str | None = None, agent: str = "claude", plugin: bool = False
+) -> int:
+    """Answer one hook event.
+
+    ``plugin`` marks a call from the Claude Code plugin, which answers only in a project whose ``config.yaml`` sets
+    ``adapters.claude: plugin``; elsewhere the project's own hooks answer, or there is no harness to protect.
+    """
     try:
         payload = json.loads(stream.read() or "{}")
     except json.JSONDecodeError as exc:
@@ -232,6 +240,8 @@ def handle(event: str, stream: TextIO, explicit_root: str | None = None, agent: 
         print("jotta hook: the event must be a JSON object", file=sys.stderr)
         return EXIT_ERROR
     root, paths = project_root(payload, explicit_root)
+    if plugin and (paths is None or claude.mode(paths) != "plugin"):
+        return EXIT_ALLOW
     try:
         if event == "session-start":
             return session_start(paths)
@@ -251,4 +261,4 @@ def handle(event: str, stream: TextIO, explicit_root: str | None = None, agent: 
 
 def run(args: argparse.Namespace) -> int:
     """Dispatch ``jotta hook <event>``."""
-    return handle(args.event, sys.stdin, args.root, args.agent)
+    return handle(args.event, sys.stdin, args.root, args.agent, args.plugin)

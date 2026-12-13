@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from jotta import __version__
+from jotta.adapters.claude import MODES as CLAUDE_MODES
 from jotta.adapters.mcp import SERVERS as MCP_SERVERS
 from jotta.adapters.permissions import PROFILES
 from jotta.budget import guard
@@ -79,6 +80,11 @@ def _add_lifecycle_commands(subparsers: SubParsers) -> None:
         help="add this MCP server to .mcp.json; repeatable (default: ask on a terminal, none otherwise)",
     )
     install_parser.add_argument("--no-mcp", action="store_true", help="add no MCP server and do not ask")
+    install_parser.add_argument(
+        "--claude-plugin",
+        action="store_true",
+        help="leave the Claude Code hooks, agents and skills to the Jotta plugin; write only the permission rules",
+    )
     install_parser.set_defaults(handler=lambda args, _paths: install.run(args), needs_project=False)
     subparsers.add_parser("doctor", help="Check the harness installation and configuration.").set_defaults(
         handler=lambda _args, paths: doctor.run(paths)
@@ -460,6 +466,11 @@ def _add_adapter_command(subparsers: SubParsers) -> None:
     adapter_parser.add_argument(
         "--profile", choices=PROFILES, help="the execution profile whose permissions to generate"
     )
+    adapter_parser.add_argument(
+        "--mode",
+        choices=CLAUDE_MODES,
+        help="claude only: write the hooks, agents and skills to .claude/ (project) or leave them to the plugin",
+    )
     adapter_parser.set_defaults(handler=lambda args, paths: adapter.run(paths, args))
 
 
@@ -467,6 +478,11 @@ def _add_hook_command(subparsers: SubParsers) -> None:
     hook = subparsers.add_parser("hook", help="Answer an agent hook event read from stdin.")
     hook.add_argument("event", choices=hook_command.EVENTS)
     hook.add_argument("--agent", choices=hook_command.AGENTS, default="claude", help="the hook protocol to answer in")
+    hook.add_argument(
+        "--plugin",
+        action="store_true",
+        help="called by the Claude Code plugin; answer only in a project in plugin mode",
+    )
     hook.set_defaults(handler=lambda args, _paths: hook_command.run(args), needs_project=False)
 
 

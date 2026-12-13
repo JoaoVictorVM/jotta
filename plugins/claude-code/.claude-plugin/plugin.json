@@ -1,0 +1,18 @@
+{
+  "name": "jotta",
+  "version": "0.6.0-dev.0",
+  "description": "Structured workflow harness for AI-assisted development: guard hooks, quality gates, skills and agents.",
+  "author": {
+    "name": "João Victor Ventura Martins"
+  },
+  "homepage": "https://github.com/JoaoVictorVM/jotta",
+  "repository": "https://github.com/JoaoVictorVM/jotta",
+  "license": "MIT",
+  "keywords": [
+    "harness",
+    "workflow",
+    "hooks",
+    "quality-gates",
+    "agents"
+  ]
+}
