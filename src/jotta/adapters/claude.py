@@ -8,11 +8,17 @@ The adapter writes these files under ``.claude/``:
 - ``agents/<name>.md`` gets one subagent per role in ``.jotta/agents/``, with read-only tools for the reviewers;
 - ``skills/<name>/SKILL.md`` gets one entry per skill in ``.jotta/skills/``, pointing back to the canonical file so
   its references keep resolving and there is only one copy to maintain.
+
+With ``adapters.claude: plugin`` in ``config.yaml`` the Jotta plugin for Claude Code provides the hooks, agents and
+skills, so the adapter writes only the permission rules, takes the Jotta hooks out of ``settings.json`` and deletes the
+agents and skills it generated before. The plugin's hooks run ``jotta hook <event> --plugin``, which answers only in a
+project in plugin mode, so a hook never runs twice.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from jotta.adapters.common import (
@@ -31,15 +37,26 @@ from jotta.adapters.common import (
     split_frontmatter,
     stage,
     stage_hooks,
+    stage_removal,
     stage_skills,
 )
 from jotta.adapters.permissions import EFFECTS, ShellRules, shell_rules
+from jotta.core.config import section
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict
 
 Rules = dict[str, list[str]]
 
-__all__ = ["apply_adapter", "first_paragraph", "merge_settings", "missing_hooks", "plan_adapter", "split_frontmatter"]
+__all__ = [
+    "apply_adapter",
+    "first_paragraph",
+    "merge_settings",
+    "missing_hooks",
+    "mode",
+    "plan_adapter",
+    "set_mode",
+    "split_frontmatter",
+]
 
 HOOKS: HookSpec = {
     "PreToolUse": {
@@ -50,6 +67,11 @@ HOOKS: HookSpec = {
     "Stop": {"matcher": None, "command": "jotta hook stop"},
     "SessionStart": {"matcher": "startup|clear", "command": "jotta hook session-start", "timeout": SESSION_TIMEOUT},
 }
+PLUGIN_FLAG = "--plugin"
+PLUGIN_HOOKS: HookSpec = {
+    event: {**entry, "command": f"{entry['command']} {PLUGIN_FLAG}"} for event, entry in HOOKS.items()
+}
+MODES = ("project", "plugin")
 READ_ONLY_TOOLS = "Read, Grep, Glob"
 AGENT_TOOLS = {
     "reviewer": READ_ONLY_TOOLS,
@@ -61,6 +83,33 @@ AGENT_TOOLS = {
 
 def claude_dir(paths: ProjectPaths) -> Path:
     return paths.root / ".claude"
+
+
+def mode(paths: ProjectPaths) -> str:
+    """``plugin`` when ``adapters.claude`` in ``config.yaml`` hands the hooks, agents and skills to the plugin."""
+    return "plugin" if section(paths, "adapters").get("claude") == "plugin" else "project"
+
+
+def set_mode(paths: ProjectPaths, value: str) -> None:
+    """Write ``adapters.claude: <value>`` to ``config.yaml``, adding the section when it is missing."""
+    if value not in MODES:
+        raise ValueError(f"unknown Claude Code adapter mode: {value}")
+    config = paths.harness / "config.yaml"
+    lines = config.read_text(encoding="utf-8").splitlines()
+    start = next((index for index, line in enumerate(lines) if re.match(r"^adapters:\s*(#.*)?$", line)), None)
+    if start is None:
+        lines += ["", "adapters:", f"  claude: {value}"]
+    else:
+        end = next(
+            (index for index in range(start + 1, len(lines)) if lines[index].strip() and not lines[index][0].isspace()),
+            len(lines),
+        )
+        found = next((index for index in range(start + 1, end) if re.match(r"^\s+claude:", lines[index])), None)
+        if found is None:
+            lines.insert(start + 1, f"  claude: {value}")
+        else:
+            lines[found] = re.sub(r"^(\s+claude:\s*)[^\s#]*", lambda match: match.group(1) + value, lines[found])
+    config.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def merge_settings(current: JSONDict) -> JSONDict:
@@ -120,8 +169,12 @@ def record_file(paths: ProjectPaths, shell: ShellRules, rules: Rules) -> str:
     return render_json({"generated": marker(origin, "claude"), "profile": shell.profile, **rules})
 
 
-def plan_adapter(paths: ProjectPaths, profile: str | None = None) -> AdapterPlan:
-    """Compute the Claude Code configuration of a project without touching the disk."""
+def plan_adapter(paths: ProjectPaths, profile: str | None = None, adapter_mode: str | None = None) -> AdapterPlan:
+    """Compute the Claude Code configuration of a project without touching the disk.
+
+    ``adapter_mode`` overrides the mode in ``config.yaml``.
+    """
+    plugin = (adapter_mode or mode(paths)) == "plugin"
     plan = AdapterPlan(root=paths.root)
     target = claude_dir(paths)
     try:
@@ -138,10 +191,15 @@ def plan_adapter(paths: ProjectPaths, profile: str | None = None) -> AdapterPlan
         HOOKS,
         paths,
         extra=lambda settings: merge_permissions(settings, previous, rules),
+        remove=plugin,
     )
     if plan.error:
         return plan
     stage(plan, record, record_file(paths, shell, rules))
+    if plugin:
+        for path in sorted([*(target / "agents").glob("*.md"), *(target / "skills").glob("*/SKILL.md")]):
+            stage_removal(plan, path)
+        return plan
     for source in sorted((paths.harness / "agents").glob("*.md")):
         stage(plan, target / "agents" / source.name, agent_file(source, paths))
     stage_skills(plan, paths, target / "skills", "claude")
@@ -149,5 +207,7 @@ def plan_adapter(paths: ProjectPaths, profile: str | None = None) -> AdapterPlan
 
 
 def missing_hooks(paths: ProjectPaths) -> list[str]:
-    """The Jotta hook events missing from the project's Claude Code settings."""
+    """The Jotta hook events missing from the project's Claude Code settings; none when the plugin provides them."""
+    if mode(paths) == "plugin":
+        return []
     return missing_hook_events(claude_dir(paths) / "settings.json", HOOKS)

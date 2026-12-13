@@ -89,6 +89,10 @@ models:
   routing: .jotta/policy/routing.json
   record_effective_model: true
 
+adapters:
+  # project writes the Claude Code hooks, agents and skills to .claude/; plugin leaves them to the Jotta plugin.
+  claude: project
+
 artifacts:
   harness_path: .jotta
   planning_path: .planning

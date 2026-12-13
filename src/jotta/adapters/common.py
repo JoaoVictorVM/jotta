@@ -34,6 +34,7 @@ class AdapterPlan:
     writes: dict[Path, str] = field(default_factory=dict)
     unchanged: list[Path] = field(default_factory=list)
     skipped: list[Path] = field(default_factory=list)
+    removes: list[Path] = field(default_factory=list)
     error: str | None = None
 
     def relative(self, path: Path) -> str:
@@ -44,6 +45,7 @@ class AdapterPlan:
             "written": sorted(self.relative(path) for path in self.writes),
             "unchanged": len(self.unchanged),
             "skipped": sorted(self.relative(path) for path in self.skipped),
+            "removed": sorted(self.relative(path) for path in self.removes),
             "error": self.error,
         }
 
@@ -84,6 +86,38 @@ def merge_hooks(current: JSONDict, spec: HookSpec) -> JSONDict:
     return merged
 
 
+def remove_hooks(current: JSONDict, spec: HookSpec) -> JSONDict:
+    """Remove the hooks of ``spec`` from ``current``, keeping every other key and hook."""
+    hooks = current.get("hooks")
+    if hooks is None:
+        return dict(current)
+    if not isinstance(hooks, dict):
+        raise SettingsError("`hooks` is not an object")
+    commands = {str(entry["command"]) for entry in spec.values()}
+    kept: JSONDict = {}
+    for event, groups in hooks.items():
+        if not isinstance(groups, list):
+            raise SettingsError(f"`hooks.{event}` is not a list")
+        remaining = []
+        for group in groups:
+            if not isinstance(group, dict):
+                remaining.append(group)
+                continue
+            entries = [
+                hook
+                for hook in group.get("hooks") or []
+                if not isinstance(hook, dict) or hook.get("command") not in commands
+            ]
+            if entries:
+                remaining.append({**group, "hooks": entries})
+        if remaining:
+            kept[event] = remaining
+    result = {key: value for key, value in current.items() if key != "hooks"}
+    if kept:
+        result["hooks"] = kept
+    return result
+
+
 def missing_hook_events(path: Path, spec: HookSpec) -> list[str]:
     """The events of ``spec`` whose command is absent from the hook file at ``path``."""
     try:
@@ -110,13 +144,17 @@ def stage_hooks(
     spec: HookSpec,
     paths: ProjectPaths,
     extra: Callable[[JSONDict], JSONDict] | None = None,
+    remove: bool = False,
 ) -> None:
-    """Plan merging ``spec``, and then ``extra``, into the JSON hook file at ``path``, or record why it cannot be."""
+    """Plan merging ``spec``, and then ``extra``, into the JSON hook file at ``path``, or record why it cannot be.
+
+    With ``remove``, the hooks of ``spec`` are taken out instead of added.
+    """
     try:
         current = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         if not isinstance(current, dict):
             raise SettingsError("the file is not a JSON object")
-        merged = merge_hooks(current, spec)
+        merged = remove_hooks(current, spec) if remove else merge_hooks(current, spec)
         stage(plan, path, render_json(extra(merged) if extra else merged), owned=True)
     except (json.JSONDecodeError, SettingsError) as exc:
         plan.error = f"cannot merge {paths.relative(path)}: {exc}"
@@ -222,7 +260,19 @@ def stage(plan: AdapterPlan, path: Path, content: str, owned: bool = False) -> N
     plan.writes[path] = content
 
 
+def stage_removal(plan: AdapterPlan, path: Path) -> None:
+    """Plan deleting ``path`` when it is a file the adapter generated."""
+    if path.is_file() and is_generated(path):
+        plan.removes.append(path)
+
+
 def apply_adapter(plan: AdapterPlan) -> None:
     for path, content in plan.writes.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8", newline="\n")
+    for path in plan.removes:
+        path.unlink()
+        folders = [path.parent, path.parent.parent] if path.name == "SKILL.md" else [path.parent]
+        for folder in folders:
+            if folder.is_dir() and not any(folder.iterdir()):
+                folder.rmdir()

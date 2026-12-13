@@ -35,21 +35,27 @@ def outdated(paths: ProjectPaths) -> list[str]:
         if not (paths.root / directory).is_dir():
             continue
         plan = PLANNERS[agent](paths, None)
-        if plan.error is None and plan.writes:
+        if plan.error is None and (plan.writes or plan.removes):
             stale.append(agent)
     return stale
 
 
 def run(paths: ProjectPaths, args: argparse.Namespace) -> int:
     profile = args.profile or permissions.active_profile(paths)
-    plan = PLANNERS[args.agent](paths, profile)
-    summary = {"profile": profile, **plan.summary()}
+    mode = getattr(args, "mode", None)
+    if mode and args.agent != "claude":
+        print_json({"status": "blocked", "message": "--mode applies only to the claude adapter"})
+        return EXIT_BLOCKED
+    plan = claude.plan_adapter(paths, profile, mode) if mode else PLANNERS[args.agent](paths, profile)
+    summary = {"profile": profile, **({"mode": mode} if mode else {}), **plan.summary()}
     if plan.error:
         print_json({"status": "blocked", "message": "no files were written", **summary})
         return EXIT_BLOCKED
     if args.dry_run:
         print_json({"status": "dry-run", **summary})
         return EXIT_OK
+    if mode and mode != claude.mode(paths):
+        claude.set_mode(paths, mode)
     apply_adapter(plan)
     print_json({"status": "configured", **summary})
     return EXIT_OK
