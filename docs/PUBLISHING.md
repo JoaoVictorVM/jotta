@@ -49,4 +49,33 @@ Local-first open-source harness for spec-driven AI development, progressive cont
 
 ## Release
 
-Create a GitHub release from the version in `src/jotta/templates/.jotta/VERSION` and summarize changes from `CHANGELOG.md`. Run `scripts/repository_check.py` again immediately before packaging or publishing a release.
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which publishes the package on PyPI and creates the GitHub release.
+
+### One-time setup
+
+1. On PyPI, add a pending trusted publisher for the project `jotta`: owner `JoaoVictorVM`, repository `jotta`, workflow `release.yml`, environment `pypi`. No API token is stored anywhere.
+2. On GitHub, create the environment `pypi` under Settings, Environments. Requiring a reviewer there makes every upload wait for your approval.
+
+### Each release
+
+1. Set the version in `src/jotta/__init__.py` to the final version, such as `0.6.0`. The plugins take their version from it, so run `python scripts/build_plugin.py` too.
+2. Rename `## Unreleased` in `CHANGELOG.md` to `## 0.6.0 - YYYY-MM-DD`, and start a new `## Unreleased` above it.
+3. Merge those changes into `main` through a pull request.
+4. Check the release locally, then tag the merge commit and push the tag:
+
+```bash
+python scripts/release.py check v0.6.0
+git tag -a v0.6.0 -m "v0.6.0"
+git push origin v0.6.0
+```
+
+The workflow then:
+
+1. runs `scripts/release.py check`, which refuses a tag that differs from the package version, a version that is not a final `MAJOR.MINOR.PATCH` and a changelog without the version's section;
+2. runs the repository and plugin checks, builds the sdist and the wheel, checks them with `twine check --strict` and installs the wheel to run `jotta --version` and `jotta doctor` on the packaged templates;
+3. publishes to PyPI with trusted publishing from the `pypi` environment;
+4. creates the GitHub release with the distributions, and the changelog section as its notes.
+
+Afterwards, set the version to the next development version, such as `0.7.0.dev0`, and check that `pipx install jotta` installs the new release.
+
+`src/jotta/templates/.jotta/VERSION` is the version of the harness that `jotta install` copies, not of the package. Change it only when the harness files change in a way installed projects must notice.

@@ -152,6 +152,7 @@ tests/                       Testes de unidade, de comandos e de instalação
 scripts/repository_check.py  Verificações do repositório público e do pacote
 scripts/doc_check.py         Verifica que a documentação só cita arquivos, comandos e flags que existem
 scripts/build_plugin.py      Gera os plugins do Claude Code e do Codex em plugins/ e os seus marketplaces
+scripts/release.py           Confere a tag de uma release e imprime as notas do CHANGELOG.md
 docs/                        Guias de conceitos, registros de decisão, suposições do agente e guia de publicação
 AGENTS.md                    Instruções para agentes que desenvolvem o Jotta
 CLAUDE.md                    Ponte para AGENTS.md
