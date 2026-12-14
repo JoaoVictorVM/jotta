@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
-from jotta.adapters import claude
+from jotta.adapters.common import adapter_mode
 from jotta.commands import session as session_command
 from jotta.core.paths import ProjectNotFoundError, ProjectPaths, find_root
 from jotta.core.state import JSONDict, now
@@ -228,8 +228,8 @@ def handle(
 ) -> int:
     """Answer one hook event.
 
-    ``plugin`` marks a call from the Claude Code plugin, which answers only in a project whose ``config.yaml`` sets
-    ``adapters.claude: plugin``; elsewhere the project's own hooks answer, or there is no harness to protect.
+    ``plugin`` marks a call from the agent's Jotta plugin, which answers only in a project whose ``config.yaml`` sets
+    ``adapters.<agent>: plugin``; elsewhere the project's own hooks answer, or there is no harness to protect.
     """
     try:
         payload = json.loads(stream.read() or "{}")
@@ -240,7 +240,7 @@ def handle(
         print("jotta hook: the event must be a JSON object", file=sys.stderr)
         return EXIT_ERROR
     root, paths = project_root(payload, explicit_root)
-    if plugin and (paths is None or claude.mode(paths) != "plugin"):
+    if plugin and (paths is None or adapter_mode(paths, agent) != "plugin"):
         return EXIT_ALLOW
     try:
         if event == "session-start":

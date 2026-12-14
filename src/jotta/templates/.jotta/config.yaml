@@ -90,8 +90,9 @@ models:
   record_effective_model: true
 
 adapters:
-  # project writes the Claude Code hooks, agents and skills to .claude/; plugin leaves them to the Jotta plugin.
+  # project writes the agent's hooks and skills to the project; plugin leaves them to the agent's Jotta plugin.
   claude: project
+  codex: project
 
 artifacts:
   harness_path: .jotta

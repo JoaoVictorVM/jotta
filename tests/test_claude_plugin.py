@@ -99,7 +99,7 @@ def test_the_dry_run_and_other_agents_do_not_change_the_mode(project: Path, caps
     root = str(project)
     code, result = cli(capsys, "--root", root, "adapter", "claude", "--mode", "plugin", "--dry-run")
     assert code == 0 and result["status"] == "dry-run" and mode(ProjectPaths(project)) == "project"
-    code, result = cli(capsys, "--root", root, "adapter", "codex", "--mode", "plugin")
+    code, result = cli(capsys, "--root", root, "adapter", "opencode", "--mode", "plugin")
     assert (code, result["status"]) == (2, "blocked")
 
 

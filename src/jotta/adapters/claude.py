@@ -18,14 +18,15 @@ project in plugin mode, so a hook never runs twice.
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 from jotta.adapters.common import (
+    MODES,
     SESSION_TIMEOUT,
     AdapterPlan,
     HookSpec,
     SettingsError,
+    adapter_mode,
     apply_adapter,
     first_paragraph,
     frontmatter,
@@ -33,7 +34,9 @@ from jotta.adapters.common import (
     marker,
     merge_hooks,
     missing_hook_events,
+    plugin_hooks,
     render_json,
+    set_adapter_mode,
     split_frontmatter,
     stage,
     stage_hooks,
@@ -41,13 +44,13 @@ from jotta.adapters.common import (
     stage_skills,
 )
 from jotta.adapters.permissions import EFFECTS, ShellRules, shell_rules
-from jotta.core.config import section
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict
 
 Rules = dict[str, list[str]]
 
 __all__ = [
+    "MODES",
     "apply_adapter",
     "first_paragraph",
     "merge_settings",
@@ -67,11 +70,7 @@ HOOKS: HookSpec = {
     "Stop": {"matcher": None, "command": "jotta hook stop"},
     "SessionStart": {"matcher": "startup|clear", "command": "jotta hook session-start", "timeout": SESSION_TIMEOUT},
 }
-PLUGIN_FLAG = "--plugin"
-PLUGIN_HOOKS: HookSpec = {
-    event: {**entry, "command": f"{entry['command']} {PLUGIN_FLAG}"} for event, entry in HOOKS.items()
-}
-MODES = ("project", "plugin")
+PLUGIN_HOOKS = plugin_hooks(HOOKS)
 READ_ONLY_TOOLS = "Read, Grep, Glob"
 AGENT_TOOLS = {
     "reviewer": READ_ONLY_TOOLS,
@@ -87,29 +86,12 @@ def claude_dir(paths: ProjectPaths) -> Path:
 
 def mode(paths: ProjectPaths) -> str:
     """``plugin`` when ``adapters.claude`` in ``config.yaml`` hands the hooks, agents and skills to the plugin."""
-    return "plugin" if section(paths, "adapters").get("claude") == "plugin" else "project"
+    return adapter_mode(paths, "claude")
 
 
 def set_mode(paths: ProjectPaths, value: str) -> None:
-    """Write ``adapters.claude: <value>`` to ``config.yaml``, adding the section when it is missing."""
-    if value not in MODES:
-        raise ValueError(f"unknown Claude Code adapter mode: {value}")
-    config = paths.harness / "config.yaml"
-    lines = config.read_text(encoding="utf-8").splitlines()
-    start = next((index for index, line in enumerate(lines) if re.match(r"^adapters:\s*(#.*)?$", line)), None)
-    if start is None:
-        lines += ["", "adapters:", f"  claude: {value}"]
-    else:
-        end = next(
-            (index for index in range(start + 1, len(lines)) if lines[index].strip() and not lines[index][0].isspace()),
-            len(lines),
-        )
-        found = next((index for index in range(start + 1, end) if re.match(r"^\s+claude:", lines[index])), None)
-        if found is None:
-            lines.insert(start + 1, f"  claude: {value}")
-        else:
-            lines[found] = re.sub(r"^(\s+claude:\s*)[^\s#]*", lambda match: match.group(1) + value, lines[found])
-    config.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    """Write ``adapters.claude: <value>`` to ``config.yaml``."""
+    set_adapter_mode(paths, "claude", value)
 
 
 def merge_settings(current: JSONDict) -> JSONDict:

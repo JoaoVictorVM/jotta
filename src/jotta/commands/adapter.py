@@ -6,7 +6,7 @@ import argparse
 from collections.abc import Callable
 
 from jotta.adapters import claude, codex, opencode, permissions
-from jotta.adapters.common import AdapterPlan, apply_adapter
+from jotta.adapters.common import AdapterPlan, adapter_mode, apply_adapter, set_adapter_mode
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, print_json
 
@@ -16,6 +16,10 @@ PLANNERS: dict[str, Callable[[ProjectPaths, str | None], AdapterPlan]] = {
     "claude": claude.plan_adapter,
     "codex": codex.plan_adapter,
     "opencode": opencode.plan_adapter,
+}
+MODE_PLANNERS: dict[str, Callable[[ProjectPaths, str | None, str | None], AdapterPlan]] = {
+    "claude": claude.plan_adapter,
+    "codex": codex.plan_adapter,
 }
 AGENT_DIRECTORIES = {"claude": ".claude", "codex": ".codex", "opencode": ".opencode"}
 
@@ -43,10 +47,10 @@ def outdated(paths: ProjectPaths) -> list[str]:
 def run(paths: ProjectPaths, args: argparse.Namespace) -> int:
     profile = args.profile or permissions.active_profile(paths)
     mode = getattr(args, "mode", None)
-    if mode and args.agent != "claude":
-        print_json({"status": "blocked", "message": "--mode applies only to the claude adapter"})
+    if mode and args.agent not in MODE_PLANNERS:
+        print_json({"status": "blocked", "message": "--mode applies only to the claude and codex adapters"})
         return EXIT_BLOCKED
-    plan = claude.plan_adapter(paths, profile, mode) if mode else PLANNERS[args.agent](paths, profile)
+    plan = MODE_PLANNERS[args.agent](paths, profile, mode) if mode else PLANNERS[args.agent](paths, profile)
     summary = {"profile": profile, **({"mode": mode} if mode else {}), **plan.summary()}
     if plan.error:
         print_json({"status": "blocked", "message": "no files were written", **summary})
@@ -54,8 +58,8 @@ def run(paths: ProjectPaths, args: argparse.Namespace) -> int:
     if args.dry_run:
         print_json({"status": "dry-run", **summary})
         return EXIT_OK
-    if mode and mode != claude.mode(paths):
-        claude.set_mode(paths, mode)
+    if mode and mode != adapter_mode(paths, args.agent):
+        set_adapter_mode(paths, args.agent, mode)
     apply_adapter(plan)
     print_json({"status": "configured", **summary})
     return EXIT_OK
