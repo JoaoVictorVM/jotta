@@ -7,7 +7,8 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from jotta.adapters import claude, mcp
+from jotta.adapters import mcp
+from jotta.adapters.common import set_adapter_mode
 from jotta.commands import adapter
 from jotta.core.paths import ProjectPaths
 from jotta.core.state import JSONDict, print_json
@@ -78,8 +79,9 @@ def run(args: argparse.Namespace, confirm: Confirm = ask) -> int:
             return EXIT_BLOCKED
 
     apply_install(plan)
-    if getattr(args, "claude_plugin", False):
-        claude.set_mode(ProjectPaths(plan.target), "plugin")
+    for agent in ("claude", "codex"):
+        if getattr(args, f"{agent}_plugin", False):
+            set_adapter_mode(ProjectPaths(plan.target), agent, "plugin")
     servers = chosen_servers(args, confirm)
     print_json(
         {

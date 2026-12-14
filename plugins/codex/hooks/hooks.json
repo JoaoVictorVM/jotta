@@ -1,0 +1,49 @@
+{
+  "description": "Jotta guard, quality and session hooks; active only in projects in plugin mode.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jotta hook pre-tool-use --agent codex --plugin"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jotta hook post-tool-use --agent codex --plugin"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jotta hook stop --agent codex --plugin"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jotta hook session-start --agent codex --plugin",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
+  }
+}

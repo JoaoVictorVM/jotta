@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from jotta import __version__
-from jotta.adapters.claude import MODES as CLAUDE_MODES
+from jotta.adapters.common import MODES as ADAPTER_MODES
 from jotta.adapters.mcp import SERVERS as MCP_SERVERS
 from jotta.adapters.permissions import PROFILES
 from jotta.budget import guard
@@ -84,6 +84,11 @@ def _add_lifecycle_commands(subparsers: SubParsers) -> None:
         "--claude-plugin",
         action="store_true",
         help="leave the Claude Code hooks, agents and skills to the Jotta plugin; write only the permission rules",
+    )
+    install_parser.add_argument(
+        "--codex-plugin",
+        action="store_true",
+        help="leave the Codex hooks and skills to the Jotta plugin; keep the rules, agents and sandbox in .codex/",
     )
     install_parser.set_defaults(handler=lambda args, _paths: install.run(args), needs_project=False)
     subparsers.add_parser("doctor", help="Check the harness installation and configuration.").set_defaults(
@@ -468,8 +473,8 @@ def _add_adapter_command(subparsers: SubParsers) -> None:
     )
     adapter_parser.add_argument(
         "--mode",
-        choices=CLAUDE_MODES,
-        help="claude only: write the hooks, agents and skills to .claude/ (project) or leave them to the plugin",
+        choices=ADAPTER_MODES,
+        help="claude and codex: write the hooks and skills to the project (project) or leave them to the plugin",
     )
     adapter_parser.set_defaults(handler=lambda args, paths: adapter.run(paths, args))
 
@@ -481,7 +486,7 @@ def _add_hook_command(subparsers: SubParsers) -> None:
     hook.add_argument(
         "--plugin",
         action="store_true",
-        help="called by the Claude Code plugin; answer only in a project in plugin mode",
+        help="called by the agent's plugin; answer only in a project in plugin mode",
     )
     hook.set_defaults(handler=lambda args, _paths: hook_command.run(args), needs_project=False)
 

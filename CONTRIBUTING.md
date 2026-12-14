@@ -28,7 +28,7 @@ jotta --root src/jotta/templates models validate
 
 Skills novas ou alteradas precisam de frontmatter valido, descricao objetiva e referencias existentes. `scripts/doc_check.py`, que o CI roda, falha quando um Markdown versionado tem link relativo para arquivo inexistente, cita entre crases um caminho de `.jotta/`, `.planning/`, `src/`, `docs/`, `evals/`, `scripts/`, `tests/` ou `.github/` que nao existe, ou usa um comando, subcomando ou flag do `jotta` que o CLI nao tem. Nos arquivos do template, so `.jotta/` e `.planning/` sao conferidos, porque os outros caminhos sao do projeto do usuario. Mudancas de decisao precisam de um caso em `src/jotta/templates/.jotta/evals/cases/`.
 
-O plugin do Claude Code em `plugins/claude-code/` e o marketplace em `.claude-plugin/` sao gerados a partir dos templates. Depois de mudar um agent, uma skill ou os hooks, rode `python scripts/build_plugin.py`; o CI falha com `--check` quando o plugin versionado difere do gerado.
+Os plugins do Claude Code e do Codex em `plugins/` e os marketplaces em `.claude-plugin/` e `.agents/plugins/` sao gerados a partir dos templates. Depois de mudar um agent, uma skill ou os hooks, rode `python scripts/build_plugin.py`; o CI falha com `--check` quando o plugin versionado difere do gerado.
 
 ## Falhas observadas
 

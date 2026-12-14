@@ -9,8 +9,15 @@ The adapter writes:
 - ``.agents/skills/<name>/SKILL.md`` with one entry per skill in ``.jotta/skills/``, pointing to the canonical file.
 
 Codex loads ``.codex/`` only in a trusted project, and runs a project hook only after the user reviews it with
-``/hooks``. Codex custom agents have no tool list, so a read-only role is enforced by its instructions and by the
-parent session's sandbox, not by a separate permission.
+``/hooks``.
+
+With ``adapters.codex: plugin`` in ``config.yaml`` the Jotta plugin for Codex provides the hooks and skills, so the
+adapter takes the Jotta hooks out of ``.codex/hooks.json`` and deletes the skill entries it generated before. A Codex
+plugin cannot carry custom agents, rules or the sandbox settings, so those stay in ``.codex/``. The plugin's hooks run
+``jotta hook <event> --agent codex --plugin``, which answers only in a project in plugin mode.
+
+Codex custom agents have no tool list, so a read-only role is enforced by its instructions and by the parent session's
+sandbox, not by a separate permission.
 """
 
 from __future__ import annotations
@@ -22,11 +29,14 @@ from jotta.adapters.common import (
     SESSION_TIMEOUT,
     AdapterPlan,
     HookSpec,
+    adapter_mode,
     first_paragraph,
     marker,
     missing_hook_events,
+    plugin_hooks,
     stage,
     stage_hooks,
+    stage_removal,
     stage_skills,
 )
 from jotta.adapters.permissions import ShellRules, shell_rules, words
@@ -42,6 +52,7 @@ HOOKS: HookSpec = {
         "timeout": SESSION_TIMEOUT,
     },
 }
+PLUGIN_HOOKS = plugin_hooks(HOOKS)
 READ_ONLY_ROLES = {"reviewer", "qa-reviewer"}
 READ_ONLY_RULE = (
     "You are read-only. Never edit, create or delete files, and never run commands that change the project, "
@@ -110,8 +121,17 @@ def rules_file(paths: ProjectPaths, shell: ShellRules) -> str:
     return "\n".join([*lines, ""])
 
 
-def plan_adapter(paths: ProjectPaths, profile: str | None = None) -> AdapterPlan:
-    """Compute the Codex configuration of a project without touching the disk."""
+def mode(paths: ProjectPaths) -> str:
+    """``plugin`` when ``adapters.codex`` in ``config.yaml`` hands the hooks and skills to the plugin."""
+    return adapter_mode(paths, "codex")
+
+
+def plan_adapter(paths: ProjectPaths, profile: str | None = None, adapter_mode: str | None = None) -> AdapterPlan:
+    """Compute the Codex configuration of a project without touching the disk.
+
+    ``adapter_mode`` overrides the mode in ``config.yaml``.
+    """
+    plugin = (adapter_mode or mode(paths)) == "plugin"
     plan = AdapterPlan(root=paths.root)
     target = codex_dir(paths)
     try:
@@ -120,16 +140,23 @@ def plan_adapter(paths: ProjectPaths, profile: str | None = None) -> AdapterPlan
         plan.error = f"cannot read the profile permissions: {exc}"
         return plan
     stage(plan, target / "rules" / "jotta.rules", rules_file(paths, shell))
-    stage_hooks(plan, target / "hooks.json", HOOKS, paths)
+    hooks = target / "hooks.json"
+    if not plugin or hooks.exists():
+        stage_hooks(plan, hooks, HOOKS, paths, remove=plugin)
     stage(plan, target / "config.toml", config_file(paths))
     for source in sorted((paths.harness / "agents").glob("*.md")):
         stage(plan, target / "agents" / f"{source.stem}.toml", agent_file(source, paths))
-    stage_skills(plan, paths, paths.root / ".agents" / "skills", "codex")
+    skills = paths.root / ".agents" / "skills"
+    if plugin:
+        for path in sorted(skills.glob("*/SKILL.md")):
+            stage_removal(plan, path)
+    else:
+        stage_skills(plan, paths, skills, "codex")
     return plan
 
 
 def missing_hooks(paths: ProjectPaths) -> list[str]:
     """The Jotta hook events missing from the project's Codex hooks, when the project uses Codex."""
-    if not codex_dir(paths).is_dir():
+    if not codex_dir(paths).is_dir() or mode(paths) == "plugin":
         return []
     return missing_hook_events(codex_dir(paths) / "hooks.json", HOOKS)
