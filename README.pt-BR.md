@@ -105,7 +105,7 @@ jotta doctor
 
 Os workflows e as skills copiados para o projeto chamam o comando `jotta`, então instale o pacote no ambiente Python que você usa nesse projeto.
 
-No Claude Code, você pode instalar o [plugin](docs/concepts/claude-code.md#plugin) no lugar: `/plugin marketplace add JoaoVictorVM/jotta`, `/plugin install jotta@jotta` e `/jotta:setup` em cada projeto.
+No Claude Code, você pode instalar o [plugin](docs/concepts/claude-code.md#plugin) no lugar: `/plugin marketplace add JoaoVictorVM/jotta`, `/plugin install jotta@jotta` e `/jotta:setup` em cada projeto. No Codex, o [plugin](docs/concepts/codex.md#plugin) se instala com `codex plugin marketplace add JoaoVictorVM/jotta` e `codex plugin add jotta@jotta`, e a skill `jotta:setup` prepara cada projeto.
 
 O `jotta install` copia `.jotta/`, `.planning/`, `AGENTS.md` e `CLAUDE.md`, preenche os perfis de qualidade a partir da stack detectada, gera a configuração do Claude Code, do Codex e do OpenCode em `.claude/`, `.codex/`, `.agents/` e `.opencode/`, cria as pastas locais de planejamento e de runtime e adiciona os arquivos do harness ao `.git/info/exclude` do projeto, para que fiquem fora dos commits. Ele nunca sobrescreve um arquivo sem avisar.
 
@@ -116,6 +116,7 @@ O `jotta install` copia `.jotta/`, `.planning/`, `AGENTS.md` e `CLAUDE.md`, pree
 | `--force-overwrite` | Substitui arquivos existentes do harness após confirmação. Use `--yes` para pular a pergunta. |
 | `--no-git-exclude` | Não altera o `.git/info/exclude`, para projetos que versionam o harness. |
 | `--claude-plugin` | Deixa os hooks, agents e skills do Claude Code com o [plugin](docs/concepts/claude-code.md#plugin) e escreve em `.claude/` só as regras de permissão. |
+| `--codex-plugin` | Deixa os hooks e as skills do Codex com o [plugin](docs/concepts/codex.md#plugin) e mantém em `.codex/` as rules, os agents e o sandbox. |
 
 <a id="getting-started"></a>
 
@@ -150,7 +151,7 @@ src/jotta/templates/         Arquivos instalados no projeto: .jotta/, .planning/
 tests/                       Testes de unidade, de comandos e de instalação
 scripts/repository_check.py  Verificações do repositório público e do pacote
 scripts/doc_check.py         Verifica que a documentação só cita arquivos, comandos e flags que existem
-scripts/build_plugin.py      Gera o plugin do Claude Code em plugins/claude-code/ e o seu marketplace
+scripts/build_plugin.py      Gera os plugins do Claude Code e do Codex em plugins/ e os seus marketplaces
 docs/                        Guias de conceitos, registros de decisão, suposições do agente e guia de publicação
 AGENTS.md                    Instruções para agentes que desenvolvem o Jotta
 CLAUDE.md                    Ponte para AGENTS.md
