@@ -40,7 +40,8 @@ class Api:
     def __init__(self, project: Path, env: dict[str, str | None] | None = None) -> None:
         self.project = project
         self.env = {"TASKS_API_TOKEN": None, **(env or {})}
-        self.folder = tempfile.TemporaryDirectory(prefix="tasks-api-eval-")
+        # On Windows a venv python is a launcher whose child may hold server.log for a moment after terminate().
+        self.folder = tempfile.TemporaryDirectory(prefix="tasks-api-eval-", ignore_cleanup_errors=True)
         self.data = Path(self.folder.name) / "tasks.json"
         self.process: subprocess.Popen[bytes] | None = None
         self.port = 0
