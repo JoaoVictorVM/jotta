@@ -11,6 +11,7 @@ Architecture decision records (ADRs) explain why Jotta is built the way it is. E
 | [0005](./0005-own-eval-runner.md) | The evals run with a small runner of our own, not Inspect or promptfoo | Accepted |
 | [0006](./0006-keyword-risk-classifier.md) | The risk classifier stays a keyword list, measured against a labeled dataset | Accepted |
 | [0007](./0007-claude-code-plugin-marketplace.md) | Claude Code gets a plugin from a marketplace in this repository | Accepted |
+| [0008](./0008-file-memory-over-mem0.md) | The file memory stays, measured against mem0 | Accepted |
 
 ## Writing a new record
 
