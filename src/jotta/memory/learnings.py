@@ -99,7 +99,7 @@ def relevant_global(context: str, path: Path | None = None) -> list[JSONDict]:
         text = source.read_text(encoding="utf-8")
     except OSError:
         return []
-    words = set(re.findall(r"[a-z0-9][a-z0-9.+#-]*", context.lower()))
+    words = set(re.findall(r"[^\W_](?:(?:[^\W_]|[.+#-])*(?:[^\W_]|[+#]))?", context.lower()))
     found = []
     for item in parse_entries(text):
         if str(item.get("status", "")).lower() != "confirmed" or not item.get("learning"):

@@ -309,6 +309,22 @@ def test_only_confirmed_and_relevant_global_learnings_are_picked(tmp_path: Path)
     assert len(learnings.relevant_global("", path)) == learnings.MAX_GLOBAL
 
 
+@pytest.mark.parametrize(
+    ("text", "tag"),
+    [
+        ("Export as CSV.", "csv"),
+        ("Run it on node.js.", "node.js"),
+        ("Port it to C++.", "c++"),
+        ("Fix the user_page view", "page"),
+        ("Criar a migra\u00e7\u00e3o.", "migra\u00e7\u00e3o"),
+    ],
+)
+def test_a_tag_matches_with_accents_and_before_punctuation(tmp_path: Path, text: str, tag: str) -> None:
+    path = tmp_path / "learnings.md"
+    path.write_text(f"## T\n\n- Status: confirmed\n- Learning: L\n- Tags: {tag}\n", encoding="utf-8")
+    assert [item["reason"] for item in learnings.relevant_global(text, path)] == [f"matched {tag}"]
+
+
 def test_a_preference_approved_in_one_project_reaches_another(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

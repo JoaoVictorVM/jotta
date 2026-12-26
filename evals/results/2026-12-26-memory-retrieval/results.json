@@ -1,0 +1,1362 @@
+{
+  "results": [
+    {
+      "method": "jotta",
+      "precision": 0.688,
+      "recall": 0.423,
+      "f1": 0.524,
+      "learnings_per_task": 0.5,
+      "tokens_per_task": 8,
+      "ms_per_task": 0.3,
+      "groups": {
+        "tag": {
+          "found": 10,
+          "relevant": 10,
+          "wrong": 0
+        },
+        "paraphrase": {
+          "found": 0,
+          "relevant": 8,
+          "wrong": 0
+        },
+        "portuguese": {
+          "found": 1,
+          "relevant": 8,
+          "wrong": 0
+        },
+        "lure": {
+          "found": 0,
+          "relevant": 0,
+          "wrong": 5
+        }
+      },
+      "misses": [
+        "paraphrase-01: cents",
+        "paraphrase-02: utc",
+        "paraphrase-03: upload-checks",
+        "paraphrase-04: idempotent-jobs",
+        "paraphrase-05: cursor",
+        "paraphrase-06: index",
+        "paraphrase-07: form-labels",
+        "paraphrase-08: slim-image",
+        "portuguese-01: cents",
+        "portuguese-02: reversible-migration",
+        "portuguese-04: no-secrets-in-logs",
+        "portuguese-05: translations",
+        "portuguese-06: upload-checks",
+        "portuguese-07: backoff",
+        "portuguese-08: form-labels"
+      ]
+    },
+    {
+      "method": "everything",
+      "precision": 0.041,
+      "recall": 1.0,
+      "f1": 0.078,
+      "learnings_per_task": 20.0,
+      "tokens_per_task": 340,
+      "ms_per_task": 0.0,
+      "groups": {
+        "tag": {
+          "found": 10,
+          "relevant": 10,
+          "wrong": 150
+        },
+        "paraphrase": {
+          "found": 8,
+          "relevant": 8,
+          "wrong": 152
+        },
+        "portuguese": {
+          "found": 8,
+          "relevant": 8,
+          "wrong": 152
+        },
+        "lure": {
+          "found": 0,
+          "relevant": 0,
+          "wrong": 160
+        }
+      },
+      "misses": []
+    },
+    {
+      "method": "mem0 MiniLM, threshold 0.10",
+      "precision": 0.093,
+      "recall": 0.962,
+      "f1": 0.17,
+      "learnings_per_task": 8.4,
+      "tokens_per_task": 152,
+      "ms_per_task": 55.9,
+      "groups": {
+        "tag": {
+          "found": 10,
+          "relevant": 10,
+          "wrong": 67
+        },
+        "paraphrase": {
+          "found": 7,
+          "relevant": 8,
+          "wrong": 56
+        },
+        "portuguese": {
+          "found": 8,
+          "relevant": 8,
+          "wrong": 68
+        },
+        "lure": {
+          "found": 0,
+          "relevant": 0,
+          "wrong": 52
+        }
+      },
+      "misses": [
+        "paraphrase-05: cursor"
+      ]
+    },
+    {
+      "method": "mem0 MiniLM, top 3",
+      "precision": 0.232,
+      "recall": 0.846,
+      "f1": 0.364,
+      "learnings_per_task": 3.0,
+      "tokens_per_task": 53,
+      "ms_per_task": 30.4,
+      "groups": {
+        "tag": {
+          "found": 9,
+          "relevant": 10,
+          "wrong": 15
+        },
+        "paraphrase": {
+          "found": 6,
+          "relevant": 8,
+          "wrong": 18
+        },
+        "portuguese": {
+          "found": 7,
+          "relevant": 8,
+          "wrong": 17
+        },
+        "lure": {
+          "found": 0,
+          "relevant": 0,
+          "wrong": 23
+        }
+      },
+      "misses": [
+        "tag-07: pnpm",
+        "paraphrase-03: upload-checks",
+        "paraphrase-05: cursor",
+        "portuguese-02: reversible-migration"
+      ]
+    },
+    {
+      "method": "mem0 MiniLM, threshold 0.30",
+      "precision": 0.349,
+      "recall": 0.577,
+      "f1": 0.435,
+      "learnings_per_task": 1.3,
+      "tokens_per_task": 24,
+      "ms_per_task": 29.3,
+      "groups": {
+        "tag": {
+          "found": 8,
+          "relevant": 10,
+          "wrong": 14
+        },
+        "paraphrase": {
+          "found": 3,
+          "relevant": 8,
+          "wrong": 5
+        },
+        "portuguese": {
+          "found": 4,
+          "relevant": 8,
+          "wrong": 7
+        },
+        "lure": {
+          "found": 0,
+          "relevant": 0,
+          "wrong": 2
+        }
+      },
+      "misses": [
+        "tag-07: pnpm",
+        "tag-08: upload-checks",
+        "paraphrase-01: cents",
+        "paraphrase-03: upload-checks",
+        "paraphrase-05: cursor",
+        "paraphrase-07: form-labels",
+        "paraphrase-08: slim-image",
+        "portuguese-01: cents",
+        "portuguese-02: reversible-migration",
+        "portuguese-05: translations",
+        "portuguese-06: upload-checks"
+      ]
+    },
+    {
+      "method": "mem0 mpnet, threshold 0.10",
+      "precision": 0.082,
+      "recall": 1.0,
+      "f1": 0.152,
+      "learnings_per_task": 9.9,
+      "tokens_per_task": 174,
+      "ms_per_task": 68.2,
+      "groups": {
+        "tag": {
+          "found": 10,
+          "relevant": 10,
+          "wrong": 70
+        },
+        "paraphrase": {
+          "found": 8,
+          "relevant": 8,
+          "wrong": 72
+        },
+        "portuguese": {
+          "found": 8,
+          "relevant": 8,
+          "wrong": 72
+        },
+        "lure": {
+          "found": 0,
+          "relevant": 0,
+          "wrong": 76
+        }
+      },
+      "misses": []
+    },
+    {
+      "method": "mem0 mpnet, top 3",
+      "precision": 0.219,
+      "recall": 0.808,
+      "f1": 0.344,
+      "learnings_per_task": 3.0,
+      "tokens_per_task": 53,
+      "ms_per_task": 71.4,
+      "groups": {
+        "tag": {
+          "found": 9,
+          "relevant": 10,
+          "wrong": 15
+        },
+        "paraphrase": {
+          "found": 6,
+          "relevant": 8,
+          "wrong": 18
+        },
+        "portuguese": {
+          "found": 6,
+          "relevant": 8,
+          "wrong": 18
+        },
+        "lure": {
+          "found": 0,
+          "relevant": 0,
+          "wrong": 24
+        }
+      },
+      "misses": [
+        "tag-01: cents",
+        "paraphrase-03: upload-checks",
+        "paraphrase-05: cursor",
+        "portuguese-01: cents",
+        "portuguese-02: reversible-migration"
+      ]
+    },
+    {
+      "method": "mem0 mpnet, threshold 0.40",
+      "precision": 0.722,
+      "recall": 0.5,
+      "f1": 0.591,
+      "learnings_per_task": 0.6,
+      "tokens_per_task": 10,
+      "ms_per_task": 67.2,
+      "groups": {
+        "tag": {
+          "found": 5,
+          "relevant": 10,
+          "wrong": 1
+        },
+        "paraphrase": {
+          "found": 4,
+          "relevant": 8,
+          "wrong": 2
+        },
+        "portuguese": {
+          "found": 4,
+          "relevant": 8,
+          "wrong": 2
+        },
+        "lure": {
+          "found": 0,
+          "relevant": 0,
+          "wrong": 0
+        }
+      },
+      "misses": [
+        "tag-01: cents",
+        "tag-02: reversible-migration",
+        "tag-05: uv",
+        "tag-07: pnpm",
+        "tag-08: upload-checks",
+        "paraphrase-01: cents",
+        "paraphrase-02: utc",
+        "paraphrase-03: upload-checks",
+        "paraphrase-05: cursor",
+        "portuguese-01: cents",
+        "portuguese-02: reversible-migration",
+        "portuguese-03: csv-bom",
+        "portuguese-06: upload-checks"
+      ]
+    }
+  ],
+  "mem0_thresholds": {
+    "MiniLM": [
+      {
+        "threshold": 0.1,
+        "method": "mem0 MiniLM, threshold 0.10",
+        "precision": 0.093,
+        "recall": 0.962,
+        "f1": 0.17,
+        "learnings_per_task": 8.4,
+        "tokens_per_task": 152,
+        "ms_per_task": 55.9,
+        "groups": {
+          "tag": {
+            "found": 10,
+            "relevant": 10,
+            "wrong": 67
+          },
+          "paraphrase": {
+            "found": 7,
+            "relevant": 8,
+            "wrong": 56
+          },
+          "portuguese": {
+            "found": 8,
+            "relevant": 8,
+            "wrong": 68
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 52
+          }
+        },
+        "misses": [
+          "paraphrase-05: cursor"
+        ]
+      },
+      {
+        "threshold": 0.15,
+        "method": "mem0 MiniLM, threshold 0.15",
+        "precision": 0.111,
+        "recall": 0.885,
+        "f1": 0.197,
+        "learnings_per_task": 6.5,
+        "tokens_per_task": 118,
+        "ms_per_task": 47.0,
+        "groups": {
+          "tag": {
+            "found": 9,
+            "relevant": 10,
+            "wrong": 54
+          },
+          "paraphrase": {
+            "found": 6,
+            "relevant": 8,
+            "wrong": 40
+          },
+          "portuguese": {
+            "found": 8,
+            "relevant": 8,
+            "wrong": 54
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 36
+          }
+        },
+        "misses": [
+          "tag-07: pnpm",
+          "paraphrase-03: upload-checks",
+          "paraphrase-05: cursor"
+        ]
+      },
+      {
+        "threshold": 0.2,
+        "method": "mem0 MiniLM, threshold 0.20",
+        "precision": 0.156,
+        "recall": 0.808,
+        "f1": 0.261,
+        "learnings_per_task": 4.2,
+        "tokens_per_task": 77,
+        "ms_per_task": 36.2,
+        "groups": {
+          "tag": {
+            "found": 8,
+            "relevant": 10,
+            "wrong": 32
+          },
+          "paraphrase": {
+            "found": 5,
+            "relevant": 8,
+            "wrong": 28
+          },
+          "portuguese": {
+            "found": 8,
+            "relevant": 8,
+            "wrong": 38
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 16
+          }
+        },
+        "misses": [
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-03: upload-checks",
+          "paraphrase-05: cursor",
+          "paraphrase-08: slim-image"
+        ]
+      },
+      {
+        "threshold": 0.25,
+        "method": "mem0 MiniLM, threshold 0.25",
+        "precision": 0.234,
+        "recall": 0.692,
+        "f1": 0.35,
+        "learnings_per_task": 2.4,
+        "tokens_per_task": 44,
+        "ms_per_task": 30.0,
+        "groups": {
+          "tag": {
+            "found": 8,
+            "relevant": 10,
+            "wrong": 21
+          },
+          "paraphrase": {
+            "found": 4,
+            "relevant": 8,
+            "wrong": 14
+          },
+          "portuguese": {
+            "found": 6,
+            "relevant": 8,
+            "wrong": 18
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 6
+          }
+        },
+        "misses": [
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-03: upload-checks",
+          "paraphrase-05: cursor",
+          "paraphrase-08: slim-image",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks"
+        ]
+      },
+      {
+        "threshold": 0.3,
+        "method": "mem0 MiniLM, threshold 0.30",
+        "precision": 0.349,
+        "recall": 0.577,
+        "f1": 0.435,
+        "learnings_per_task": 1.3,
+        "tokens_per_task": 24,
+        "ms_per_task": 29.3,
+        "groups": {
+          "tag": {
+            "found": 8,
+            "relevant": 10,
+            "wrong": 14
+          },
+          "paraphrase": {
+            "found": 3,
+            "relevant": 8,
+            "wrong": 5
+          },
+          "portuguese": {
+            "found": 4,
+            "relevant": 8,
+            "wrong": 7
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 2
+          }
+        },
+        "misses": [
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-03: upload-checks",
+          "paraphrase-05: cursor",
+          "paraphrase-07: form-labels",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks"
+        ]
+      },
+      {
+        "threshold": 0.35,
+        "method": "mem0 MiniLM, threshold 0.35",
+        "precision": 0.45,
+        "recall": 0.346,
+        "f1": 0.391,
+        "learnings_per_task": 0.6,
+        "tokens_per_task": 11,
+        "ms_per_task": 29.4,
+        "groups": {
+          "tag": {
+            "found": 5,
+            "relevant": 10,
+            "wrong": 5
+          },
+          "paraphrase": {
+            "found": 2,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 2,
+            "relevant": 8,
+            "wrong": 4
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 2
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-05: uv",
+          "tag-06: backoff",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-05: cursor",
+          "paraphrase-07: form-labels",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks"
+        ]
+      },
+      {
+        "threshold": 0.4,
+        "method": "mem0 MiniLM, threshold 0.40",
+        "precision": 0.7,
+        "recall": 0.269,
+        "f1": 0.389,
+        "learnings_per_task": 0.3,
+        "tokens_per_task": 6,
+        "ms_per_task": 30.2,
+        "groups": {
+          "tag": {
+            "found": 3,
+            "relevant": 10,
+            "wrong": 0
+          },
+          "paraphrase": {
+            "found": 2,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 2,
+            "relevant": 8,
+            "wrong": 3
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-05: uv",
+          "tag-05: pytest-functions",
+          "tag-06: backoff",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-05: cursor",
+          "paraphrase-07: form-labels",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks"
+        ]
+      },
+      {
+        "threshold": 0.45,
+        "method": "mem0 MiniLM, threshold 0.45",
+        "precision": 0.667,
+        "recall": 0.077,
+        "f1": 0.138,
+        "learnings_per_task": 0.1,
+        "tokens_per_task": 2,
+        "ms_per_task": 31.0,
+        "groups": {
+          "tag": {
+            "found": 1,
+            "relevant": 10,
+            "wrong": 0
+          },
+          "paraphrase": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 1,
+            "relevant": 8,
+            "wrong": 1
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-03: csv-bom",
+          "tag-04: slim-image",
+          "tag-05: uv",
+          "tag-05: pytest-functions",
+          "tag-06: backoff",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-04: idempotent-jobs",
+          "paraphrase-05: cursor",
+          "paraphrase-06: index",
+          "paraphrase-07: form-labels",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks",
+          "portuguese-08: form-labels"
+        ]
+      },
+      {
+        "threshold": 0.5,
+        "method": "mem0 MiniLM, threshold 0.50",
+        "precision": 1.0,
+        "recall": 0.038,
+        "f1": 0.074,
+        "learnings_per_task": 0.0,
+        "tokens_per_task": 1,
+        "ms_per_task": 29.6,
+        "groups": {
+          "tag": {
+            "found": 1,
+            "relevant": 10,
+            "wrong": 0
+          },
+          "paraphrase": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-03: csv-bom",
+          "tag-04: slim-image",
+          "tag-05: uv",
+          "tag-05: pytest-functions",
+          "tag-06: backoff",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-04: idempotent-jobs",
+          "paraphrase-05: cursor",
+          "paraphrase-06: index",
+          "paraphrase-07: form-labels",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks",
+          "portuguese-07: backoff",
+          "portuguese-08: form-labels"
+        ]
+      },
+      {
+        "threshold": 0.55,
+        "method": "mem0 MiniLM, threshold 0.55",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "learnings_per_task": 0.0,
+        "tokens_per_task": 0,
+        "ms_per_task": 29.8,
+        "groups": {
+          "tag": {
+            "found": 0,
+            "relevant": 10,
+            "wrong": 0
+          },
+          "paraphrase": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-03: csv-bom",
+          "tag-04: slim-image",
+          "tag-05: uv",
+          "tag-05: pytest-functions",
+          "tag-06: backoff",
+          "tag-07: playwright-roles",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-04: idempotent-jobs",
+          "paraphrase-05: cursor",
+          "paraphrase-06: index",
+          "paraphrase-07: form-labels",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks",
+          "portuguese-07: backoff",
+          "portuguese-08: form-labels"
+        ]
+      },
+      {
+        "threshold": 0.6,
+        "method": "mem0 MiniLM, threshold 0.60",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "learnings_per_task": 0.0,
+        "tokens_per_task": 0,
+        "ms_per_task": 29.8,
+        "groups": {
+          "tag": {
+            "found": 0,
+            "relevant": 10,
+            "wrong": 0
+          },
+          "paraphrase": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-03: csv-bom",
+          "tag-04: slim-image",
+          "tag-05: uv",
+          "tag-05: pytest-functions",
+          "tag-06: backoff",
+          "tag-07: playwright-roles",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-04: idempotent-jobs",
+          "paraphrase-05: cursor",
+          "paraphrase-06: index",
+          "paraphrase-07: form-labels",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks",
+          "portuguese-07: backoff",
+          "portuguese-08: form-labels"
+        ]
+      }
+    ],
+    "mpnet": [
+      {
+        "threshold": 0.1,
+        "method": "mem0 mpnet, threshold 0.10",
+        "precision": 0.082,
+        "recall": 1.0,
+        "f1": 0.152,
+        "learnings_per_task": 9.9,
+        "tokens_per_task": 174,
+        "ms_per_task": 68.2,
+        "groups": {
+          "tag": {
+            "found": 10,
+            "relevant": 10,
+            "wrong": 70
+          },
+          "paraphrase": {
+            "found": 8,
+            "relevant": 8,
+            "wrong": 72
+          },
+          "portuguese": {
+            "found": 8,
+            "relevant": 8,
+            "wrong": 72
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 76
+          }
+        },
+        "misses": []
+      },
+      {
+        "threshold": 0.15,
+        "method": "mem0 mpnet, threshold 0.15",
+        "precision": 0.085,
+        "recall": 0.962,
+        "f1": 0.157,
+        "learnings_per_task": 9.2,
+        "tokens_per_task": 162,
+        "ms_per_task": 66.8,
+        "groups": {
+          "tag": {
+            "found": 10,
+            "relevant": 10,
+            "wrong": 67
+          },
+          "paraphrase": {
+            "found": 7,
+            "relevant": 8,
+            "wrong": 69
+          },
+          "portuguese": {
+            "found": 8,
+            "relevant": 8,
+            "wrong": 70
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 62
+          }
+        },
+        "misses": [
+          "paraphrase-01: cents"
+        ]
+      },
+      {
+        "threshold": 0.2,
+        "method": "mem0 mpnet, threshold 0.20",
+        "precision": 0.112,
+        "recall": 0.962,
+        "f1": 0.201,
+        "learnings_per_task": 7.0,
+        "tokens_per_task": 124,
+        "ms_per_task": 74.3,
+        "groups": {
+          "tag": {
+            "found": 10,
+            "relevant": 10,
+            "wrong": 55
+          },
+          "paraphrase": {
+            "found": 7,
+            "relevant": 8,
+            "wrong": 51
+          },
+          "portuguese": {
+            "found": 8,
+            "relevant": 8,
+            "wrong": 60
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 32
+          }
+        },
+        "misses": [
+          "paraphrase-01: cents"
+        ]
+      },
+      {
+        "threshold": 0.25,
+        "method": "mem0 mpnet, threshold 0.25",
+        "precision": 0.159,
+        "recall": 0.846,
+        "f1": 0.268,
+        "learnings_per_task": 4.3,
+        "tokens_per_task": 77,
+        "ms_per_task": 66.0,
+        "groups": {
+          "tag": {
+            "found": 9,
+            "relevant": 10,
+            "wrong": 45
+          },
+          "paraphrase": {
+            "found": 6,
+            "relevant": 8,
+            "wrong": 23
+          },
+          "portuguese": {
+            "found": 7,
+            "relevant": 8,
+            "wrong": 36
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 12
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "paraphrase-01: cents",
+          "paraphrase-03: upload-checks",
+          "portuguese-01: cents"
+        ]
+      },
+      {
+        "threshold": 0.3,
+        "method": "mem0 mpnet, threshold 0.30",
+        "precision": 0.222,
+        "recall": 0.769,
+        "f1": 0.345,
+        "learnings_per_task": 2.8,
+        "tokens_per_task": 50,
+        "ms_per_task": 67.1,
+        "groups": {
+          "tag": {
+            "found": 8,
+            "relevant": 10,
+            "wrong": 26
+          },
+          "paraphrase": {
+            "found": 6,
+            "relevant": 8,
+            "wrong": 16
+          },
+          "portuguese": {
+            "found": 6,
+            "relevant": 8,
+            "wrong": 20
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 8
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-03: upload-checks",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration"
+        ]
+      },
+      {
+        "threshold": 0.35,
+        "method": "mem0 mpnet, threshold 0.35",
+        "precision": 0.459,
+        "recall": 0.654,
+        "f1": 0.54,
+        "learnings_per_task": 1.2,
+        "tokens_per_task": 21,
+        "ms_per_task": 67.2,
+        "groups": {
+          "tag": {
+            "found": 6,
+            "relevant": 10,
+            "wrong": 5
+          },
+          "paraphrase": {
+            "found": 5,
+            "relevant": 8,
+            "wrong": 7
+          },
+          "portuguese": {
+            "found": 6,
+            "relevant": 8,
+            "wrong": 7
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 1
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-05: uv",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-03: upload-checks",
+          "paraphrase-05: cursor",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration"
+        ]
+      },
+      {
+        "threshold": 0.4,
+        "method": "mem0 mpnet, threshold 0.40",
+        "precision": 0.722,
+        "recall": 0.5,
+        "f1": 0.591,
+        "learnings_per_task": 0.6,
+        "tokens_per_task": 10,
+        "ms_per_task": 67.2,
+        "groups": {
+          "tag": {
+            "found": 5,
+            "relevant": 10,
+            "wrong": 1
+          },
+          "paraphrase": {
+            "found": 4,
+            "relevant": 8,
+            "wrong": 2
+          },
+          "portuguese": {
+            "found": 4,
+            "relevant": 8,
+            "wrong": 2
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-05: uv",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-05: cursor",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-06: upload-checks"
+        ]
+      },
+      {
+        "threshold": 0.45,
+        "method": "mem0 mpnet, threshold 0.45",
+        "precision": 0.875,
+        "recall": 0.269,
+        "f1": 0.412,
+        "learnings_per_task": 0.2,
+        "tokens_per_task": 5,
+        "ms_per_task": 81.9,
+        "groups": {
+          "tag": {
+            "found": 2,
+            "relevant": 10,
+            "wrong": 0
+          },
+          "paraphrase": {
+            "found": 3,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 2,
+            "relevant": 8,
+            "wrong": 1
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-03: csv-bom",
+          "tag-05: uv",
+          "tag-05: pytest-functions",
+          "tag-06: backoff",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-04: idempotent-jobs",
+          "paraphrase-05: cursor",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks"
+        ]
+      },
+      {
+        "threshold": 0.5,
+        "method": "mem0 mpnet, threshold 0.50",
+        "precision": 1.0,
+        "recall": 0.077,
+        "f1": 0.143,
+        "learnings_per_task": 0.1,
+        "tokens_per_task": 1,
+        "ms_per_task": 68.4,
+        "groups": {
+          "tag": {
+            "found": 0,
+            "relevant": 10,
+            "wrong": 0
+          },
+          "paraphrase": {
+            "found": 2,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-03: csv-bom",
+          "tag-04: slim-image",
+          "tag-05: uv",
+          "tag-05: pytest-functions",
+          "tag-06: backoff",
+          "tag-07: playwright-roles",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-04: idempotent-jobs",
+          "paraphrase-05: cursor",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks",
+          "portuguese-07: backoff",
+          "portuguese-08: form-labels"
+        ]
+      },
+      {
+        "threshold": 0.55,
+        "method": "mem0 mpnet, threshold 0.55",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "learnings_per_task": 0.0,
+        "tokens_per_task": 0,
+        "ms_per_task": 69.1,
+        "groups": {
+          "tag": {
+            "found": 0,
+            "relevant": 10,
+            "wrong": 0
+          },
+          "paraphrase": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-03: csv-bom",
+          "tag-04: slim-image",
+          "tag-05: uv",
+          "tag-05: pytest-functions",
+          "tag-06: backoff",
+          "tag-07: playwright-roles",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-04: idempotent-jobs",
+          "paraphrase-05: cursor",
+          "paraphrase-06: index",
+          "paraphrase-07: form-labels",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks",
+          "portuguese-07: backoff",
+          "portuguese-08: form-labels"
+        ]
+      },
+      {
+        "threshold": 0.6,
+        "method": "mem0 mpnet, threshold 0.60",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "learnings_per_task": 0.0,
+        "tokens_per_task": 0,
+        "ms_per_task": 69.9,
+        "groups": {
+          "tag": {
+            "found": 0,
+            "relevant": 10,
+            "wrong": 0
+          },
+          "paraphrase": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "portuguese": {
+            "found": 0,
+            "relevant": 8,
+            "wrong": 0
+          },
+          "lure": {
+            "found": 0,
+            "relevant": 0,
+            "wrong": 0
+          }
+        },
+        "misses": [
+          "tag-01: cents",
+          "tag-02: reversible-migration",
+          "tag-03: csv-bom",
+          "tag-04: slim-image",
+          "tag-05: uv",
+          "tag-05: pytest-functions",
+          "tag-06: backoff",
+          "tag-07: playwright-roles",
+          "tag-07: pnpm",
+          "tag-08: upload-checks",
+          "paraphrase-01: cents",
+          "paraphrase-02: utc",
+          "paraphrase-03: upload-checks",
+          "paraphrase-04: idempotent-jobs",
+          "paraphrase-05: cursor",
+          "paraphrase-06: index",
+          "paraphrase-07: form-labels",
+          "paraphrase-08: slim-image",
+          "portuguese-01: cents",
+          "portuguese-02: reversible-migration",
+          "portuguese-03: csv-bom",
+          "portuguese-04: no-secrets-in-logs",
+          "portuguese-05: translations",
+          "portuguese-06: upload-checks",
+          "portuguese-07: backoff",
+          "portuguese-08: form-labels"
+        ]
+      }
+    ]
+  }
+}

@@ -64,6 +64,8 @@ All notable changes to this project are recorded here.
 - Adds the failure log process to CONTRIBUTING: every failure observed in an eval or in real use goes into `evals/failure-log.md` with the fix that guards it, and the rules and cases it creates cite its ID. The log starts with five entries, and `scripts/repository_check.py` checks the cited IDs.
 - Adds `model_basis` and a per-route `basis` to `routing.json`, with the reason and the eval evidence behind each route's preferred model. The template documents why every route still inherits the platform model, and `jotta models validate` and `jotta doctor` warn about a route without a basis.
 - Adds the `evals` workflow, which runs the matrix on GitHub on demand or on an optional weekly schedule, with the agents' credentials as secrets and a cost limit, and publishes the summary as an artifact and as a comment.
+- Fixes the tags of global learnings, which never matched before a full stop or when they had an accent.
+- Compares the file memory with mem0 on a labeled dataset and records in ADR 0008 why the file memory stays.
 
 ## 0.5.0
 

@@ -50,6 +50,8 @@ They go to `~/.jotta/learnings.md`, or `$JOTTA_HOME/learnings.md` when that vari
 - an entry without tags applies to every task;
 - a tagged entry applies when one of its tags appears as a word in the task's id, name, PRD excerpt or spec, or in the stacks `jotta detect-stack` recognizes in the project, such as `python` or `pnpm`.
 
+Tags match whole words, not meaning, so choose the words your tasks use: add synonyms and, if you write tasks in more than one language, the word in each of them, such as `--tags money,price,invoice,valor`. [ADR 0008](../decisions/0008-file-memory-over-mem0.md) measures what this matching misses.
+
 The agent follows them like project learnings, but this project's `learnings.md` and the user's request win over a global entry. `--tags` without `--global` is refused, since project learnings are not filtered.
 
 ## Who confirms
