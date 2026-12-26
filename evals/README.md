@@ -13,6 +13,7 @@ These evals measure how an agent performs real tasks with Jotta installed: wheth
 | `results/` | The versioned summaries of `jotta eval matrix`, one folder per date. |
 | `harness/` | The executable versions of the harness behavior cases, which run without an agent. |
 | `datasets/` | Labeled data for the parts of Jotta that classify text, such as the risk classifier. |
+| `experiments/` | Scripts that measure an alternative to how Jotta works, with tools that are not its dependencies. |
 | `judges/` | The rubrics a model uses to score the spec and the review of a run, and the examples scored by hand that calibrate it. |
 | `failure-log.md` | The failures of Jotta observed in evals or in real use, each with the fix that guards it and when it was re-evaluated. |
 
@@ -76,6 +77,10 @@ jotta eval risk --markdown  # the same as a table
 Each line has an `id`, the `lang`, the `label`, a `topic` and the `text`. A task is `high` when it changes authentication, authorization, payments, secrets, encryption, personal data, a data migration, production infrastructure, a security control or a public interface. A task that only mentions one of these, such as a docs page about payments, is `normal`.
 
 The suite fails if precision drops below 0.85 or recall below 0.9. [ADR 0006](../docs/decisions/0006-keyword-risk-classifier.md) records the scores and why the classifier stays a keyword list. Add a row for each task the classifier gets wrong in real use.
+
+## The memory experiment
+
+`experiments/memory_retrieval.py` compares how `jotta prepare` picks global learnings with the search of mem0, on the labeled tasks of `datasets/memory-retrieval.json`. It calls no LLM and needs a separate environment, described at the top of the script. [ADR 0008](../docs/decisions/0008-file-memory-over-mem0.md) records the result. The suite fails when the published scores of Jotta no longer match the code, which means the experiment must run again.
 
 ## Running a case
 
