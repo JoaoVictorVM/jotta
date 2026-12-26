@@ -11,7 +11,7 @@
       "name": "jotta",
       "source": "./plugins/claude-code",
       "description": "Structured workflow harness for AI-assisted development: guard hooks, quality gates, skills and agents.",
-      "version": "0.6.0-dev.0",
+      "version": "0.6.0",
       "homepage": "https://github.com/JoaoVictorVM/jotta"
     }
   ]

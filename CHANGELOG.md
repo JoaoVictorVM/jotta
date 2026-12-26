@@ -4,6 +4,8 @@ All notable changes to this project are recorded here.
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-25
+
 - Ships Jotta as a Python package with the `jotta` command, which replaces the scripts in `.harness/scripts/`.
 - Moves the installed content into the package templates and renames the harness folder from `.harness/` to `.jotta/`.
 - Consolidates permissions, budget and routing in `.jotta/policy/` and creates the run state on demand in `.jotta/runtime/state/`.
