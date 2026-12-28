@@ -32,6 +32,8 @@
   </p>
 </div>
 
+![How Jotta works: a request gets a profile and a workflow, guides steer the agent, sensors check its work and send failures back, and work that passes is delivered. State is kept in JSON files, and evals turn failures into new guides, sensors or tests.](https://raw.githubusercontent.com/JoaoVictorVM/jotta/main/assets/architecture.svg)
+
 ## What Jotta Is
 
 AI coding work needs requirements, a bounded task, the right context and evidence that the result works.

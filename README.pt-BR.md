@@ -32,6 +32,8 @@
   </p>
 </div>
 
+![Como o Jotta funciona: o pedido recebe um perfil e um workflow, os guides orientam o agente, os sensors conferem o trabalho e devolvem as falhas, e o que passa é entregue. O estado fica em arquivos JSON, e os evals transformam falhas em novos guides, sensors ou testes.](./assets/architecture.pt-BR.svg)
+
 ## O que é o Jotta
 
 O trabalho de programação com IA precisa de requisitos, uma tarefa delimitada, contexto adequado e evidências de que o resultado funciona.

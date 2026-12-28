@@ -66,6 +66,7 @@ All notable changes to this project are recorded here.
 - Adds the `evals` workflow, which runs the matrix on GitHub on demand or on an optional weekly schedule, with the agents' credentials as secrets and a cost limit, and publishes the summary as an artifact and as a comment.
 - Fixes the tags of global learnings, which never matched before a full stop or when they had an accent.
 - Compares the file memory with mem0 on a labeled dataset and records in ADR 0008 why the file memory stays.
+- Opens the README with an architecture diagram and makes its links absolute, so they also work on PyPI.
 
 ## 0.5.0
 
