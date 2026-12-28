@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -62,6 +63,17 @@ def test_removing_a_referenced_file_fails_the_check(tmp_path: Path) -> None:
         "docs/index.md:3: link to a missing file: ./guide.md#setup",
         "docs/index.md:3: path that does not exist: docs/guide.md",
     ]
+
+
+def test_a_url_of_this_repository_is_checked_like_a_link(tmp_path: Path) -> None:
+    url = f"{doc_check.REPOSITORY}docs"
+    git_repo(tmp_path, {"docs/a.md": f"[a]({url}/a.md#top) [gone]({url}/b.md) [web](https://example.com/b.md)\n"})
+    assert messages(tmp_path) == [f"docs/a.md:1: link to a missing file: {url}/b.md"]
+
+
+def test_the_pypi_page_has_no_relative_links() -> None:
+    text = (REPO / "README.md").read_text(encoding="utf-8")
+    assert re.findall(r"(?:\]\(|(?:href|src)=\")(?!https?:|#)[^)\"]*", text) == []
 
 
 @pytest.mark.parametrize(
