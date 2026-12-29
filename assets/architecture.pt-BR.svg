@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="title desc" xml:lang="pt-BR">
+  <title id="title">Como o Jotta funciona</title>
+  <desc id="desc">O pedido recebe um perfil e um workflow. Os guides orientam o agente e os sensors conferem o trabalho: a falha volta para o agente, e o que passa é entregue. Cada etapa lê e grava o estado em arquivos JSON. Os evals medem o harness em tarefas de exemplo, e cada falha vira um novo guide, sensor ou teste.</desc>
+  <style>
+    text { font: 13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #424a53; text-anchor: middle; }
+    .h { font-size: 16px; font-weight: 600; fill: #1f2328; }
+    .band { font-size: 14px; font-weight: 600; text-anchor: start; }
+    .group { fill: #f6f8fa; stroke: #d1d9e0; }
+    .box { fill: #ffffff; stroke: #8c959f; }
+    .agent { fill: #ddf4ff; stroke: #0969da; }
+    .done { fill: #dafbe1; stroke: #1a7f37; }
+    .evals { fill: #ffffff; stroke: #8c959f; stroke-dasharray: 5 4; }
+    .line { fill: none; stroke: #57606a; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="959" height="599" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+  <rect class="group" x="24" y="16" width="912" height="152" rx="10"/>
+  <text class="band" x="44" y="41">1. Decidir como trabalhar</text>
+  <rect class="box" x="44" y="58" width="268" height="90" rx="8"/>
+  <text class="h" x="178" y="88">Seu pedido</text>
+  <text x="178" y="112">Um produto, uma feature,</text>
+  <text x="178" y="130">um bug ou um refactor</text>
+  <rect class="box" x="346" y="58" width="268" height="90" rx="8"/>
+  <text class="h" x="480" y="88">Perfil: quanto rigor</text>
+  <text x="480" y="112">manual-classic, lean ou strict</text>
+  <text x="480" y="130">Risco alto leva lean a strict</text>
+  <rect class="box" x="648" y="58" width="268" height="90" rx="8"/>
+  <text class="h" x="782" y="88">Workflow: quais etapas</text>
+  <text x="782" y="112">product, change ou quality</text>
+  <text x="782" y="130">Carrega só o que precisa</text>
+  <path class="line" d="M312 103H346" marker-end="url(#arrow)"/>
+  <path class="line" d="M614 103H648" marker-end="url(#arrow)"/>
+  <path class="line" d="M480 168V198" marker-end="url(#arrow)"/>
+  <rect class="group" x="24" y="198" width="912" height="196" rx="10"/>
+  <text class="band" x="44" y="223">2. Construir e conferir</text>
+  <rect class="box" x="44" y="240" width="194" height="90" rx="8"/>
+  <text class="h" x="141" y="270">Guides</text>
+  <text x="141" y="294">Regras, skills, políticas e</text>
+  <text x="141" y="312">memória, antes do trabalho</text>
+  <rect class="agent" x="270" y="240" width="194" height="90" rx="8"/>
+  <text class="h" x="367" y="270">Seu agente</text>
+  <text x="367" y="294">Claude Code, Codex ou</text>
+  <text x="367" y="312">OpenCode escreve o código</text>
+  <rect class="box" x="496" y="240" width="194" height="90" rx="8"/>
+  <text class="h" x="593" y="270">Sensors</text>
+  <text x="593" y="294">Hooks, testes e revisões</text>
+  <text x="593" y="312">conferem o que ele fez</text>
+  <rect class="done" x="722" y="240" width="194" height="90" rx="8"/>
+  <text class="h" x="819" y="270">Entrega verificada</text>
+  <text x="819" y="294">Mudanças locais ou um</text>
+  <text x="819" y="312">pull request, com evidência</text>
+  <path class="line" d="M238 285H270" marker-end="url(#arrow)"/>
+  <path class="line" d="M464 285H496" marker-end="url(#arrow)"/>
+  <path class="line" d="M690 285H722" marker-end="url(#arrow)"/>
+  <path class="line" d="M593 330V356H367V330" marker-end="url(#arrow)"/>
+  <text x="480" y="378">Falhou: o erro volta para o agente</text>
+  <path class="line" d="M480 394V424" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <rect class="group" x="24" y="424" width="912" height="66" rx="8"/>
+  <text class="h" x="480" y="451">Estado</text>
+  <text x="480" y="473">Arquivos JSON no projeto guardam tarefas, checkpoints, custos e resultados, e outra sessão retoma o trabalho</text>
+  <rect class="evals" x="24" y="514" width="912" height="66" rx="8"/>
+  <text class="h" x="480" y="541">Evals</text>
+  <text x="480" y="563">Tarefas de exemplo medem se o Jotta funciona e quanto custa. Cada falha vira um novo guide, sensor ou teste</text>
+  <path class="line" d="M24 547H12V285H44" marker-end="url(#arrow)"/>
+</svg>

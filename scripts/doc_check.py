@@ -4,7 +4,8 @@
 It reads every Markdown file Git tracks: the docs, the READMEs and the skills, workflows, guides and cases that
 ``jotta install`` copies into projects. In each one it checks:
 
-- **links:** a relative Markdown link points to a file or folder that exists;
+- **links:** a relative Markdown link, or a URL of a file on this repository's main branch, points to a file or folder
+  that exists;
 - **paths:** an inline code span that names a path under a known root, such as ``src/``, ``docs/`` or ``.jotta/``,
   exists in the repository or, for the installed harness, in ``src/jotta/templates/``;
 - **commands:** a ``jotta`` command, in an inline code span or in a code block, names a command and subcommands
@@ -28,6 +29,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src" / "jotta" / "templates"
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+# README.md is also the PyPI page, where relative links break, so it links to the repository by URL.
+REPOSITORY = "https://github.com/JoaoVictorVM/jotta/blob/main/"
 CODE_SPAN = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
 FENCE = re.compile(r"^\s*(```|~~~)")
 PATH_ROOTS = (".jotta/", ".planning/", "src/", "docs/", "evals/", "scripts/", "tests/", ".github/")
@@ -79,13 +82,15 @@ def lines_with_context(text: str) -> Iterator[tuple[int, str, bool]]:
         yield number, line, fenced
 
 
-def link_problems(path: Path, number: int, line: str) -> list[str]:
+def link_problems(path: Path, number: int, line: str, root: Path = ROOT) -> list[str]:
     problems = []
     for target in LINK.findall(line):
-        if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
+        base = root if target.startswith(REPOSITORY) else path.parent
+        local = target.removeprefix(REPOSITORY)
+        if re.match(r"^[a-z][a-z0-9+.-]*:", local) or local.startswith("#"):
             continue
-        clean = target.split("#", 1)[0]
-        if clean and not (path.parent / clean).exists():
+        clean = local.split("#", 1)[0]
+        if clean and not (base / clean).exists():
             problems.append(f"link to a missing file: {target}")
     return problems
 
@@ -178,7 +183,7 @@ def check_file(path: Path, parser: argparse.ArgumentParser, root: Path = ROOT) -
     name = path.relative_to(root).as_posix()
     problems = []
     for number, line, fenced in lines_with_context(text):
-        messages = [] if fenced else link_problems(path, number, line)
+        messages = [] if fenced else link_problems(path, number, line, root)
         if not fenced:
             for span in CODE_SPAN.findall(line):
                 messages += path_problems(path, span, root)
