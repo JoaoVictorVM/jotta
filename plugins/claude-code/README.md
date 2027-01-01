@@ -8,7 +8,7 @@ call, and the harness files live in each project.
 ## Install
 
 ```bash
-python -m pip install git+https://github.com/JoaoVictorVM/jotta.git
+python -m pip install jotta
 ```
 
 Then, in Claude Code:

@@ -40,7 +40,7 @@ The files under `.jotta/` remain the source. To change a role or a skill, edit i
 Jotta is also a Claude Code plugin, listed in the marketplace of its repository. Install the CLI first, since the hooks call it:
 
 ```bash
-python -m pip install git+https://github.com/JoaoVictorVM/jotta.git
+python -m pip install jotta
 ```
 
 Then, in Claude Code:

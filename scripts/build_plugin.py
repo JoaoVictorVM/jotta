@@ -47,7 +47,7 @@ allowed-tools: Bash(jotta --version), Bash(jotta install:*), Bash(jotta doctor)
 Set up Jotta in the current project.
 
 1. Run `jotta --version`. When the command is missing, stop and tell the user to install the CLI with
-   `python -m pip install git+https://github.com/JoaoVictorVM/jotta.git` and run `/jotta:setup` again.
+   `python -m pip install jotta` and run `/jotta:setup` again.
 2. Run `jotta install --claude-plugin $ARGUMENTS`. It copies `.jotta/` and `.planning/`, sets `adapters.claude: plugin`
    in `.jotta/config.yaml` and writes only the permission rules to `.claude/`.
 3. When the result is `conflict`, list the paths and ask the user before running it again with
@@ -85,7 +85,7 @@ call, and the harness files live in each project.
 ## Install
 
 ```bash
-python -m pip install git+https://github.com/JoaoVictorVM/jotta.git
+python -m pip install jotta
 ```
 
 Then, in Claude Code:
@@ -119,7 +119,7 @@ description: {description}
 Set up Jotta in the current project.
 
 1. Run `jotta --version`. When the command is missing, stop and tell the user to install the CLI with
-   `python -m pip install git+https://github.com/JoaoVictorVM/jotta.git` and ask for this setup again.
+   `python -m pip install jotta` and ask for this setup again.
 2. Run `jotta install --codex-plugin`, adding `--mcp <server>` only when the user asked for one. It copies `.jotta/`
    and `.planning/`, sets `adapters.codex: plugin` in `.jotta/config.yaml` and keeps the rules, custom agents and
    sandbox settings in `.codex/`.
@@ -145,7 +145,7 @@ harness files live in each project.
 ## Install
 
 ```bash
-python -m pip install git+https://github.com/JoaoVictorVM/jotta.git
+python -m pip install jotta
 codex plugin marketplace add JoaoVictorVM/jotta
 codex plugin add jotta@jotta
 ```

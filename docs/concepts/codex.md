@@ -28,7 +28,7 @@ The hooks file is merged like the Claude Code settings: missing Jotta commands a
 Jotta is also a Codex plugin, listed in the marketplace of its repository at `.agents/plugins/marketplace.json`. Install the CLI first, since the hooks call it:
 
 ```bash
-python -m pip install git+https://github.com/JoaoVictorVM/jotta.git
+python -m pip install jotta
 codex plugin marketplace add JoaoVictorVM/jotta
 codex plugin add jotta@jotta
 ```

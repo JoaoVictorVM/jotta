@@ -8,7 +8,7 @@ harness files live in each project.
 ## Install
 
 ```bash
-python -m pip install git+https://github.com/JoaoVictorVM/jotta.git
+python -m pip install jotta
 codex plugin marketplace add JoaoVictorVM/jotta
 codex plugin add jotta@jotta
 ```
