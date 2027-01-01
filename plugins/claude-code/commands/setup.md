@@ -7,7 +7,7 @@ allowed-tools: Bash(jotta --version), Bash(jotta install:*), Bash(jotta doctor)
 Set up Jotta in the current project.
 
 1. Run `jotta --version`. When the command is missing, stop and tell the user to install the CLI with
-   `python -m pip install git+https://github.com/JoaoVictorVM/jotta.git` and run `/jotta:setup` again.
+   `python -m pip install jotta` and run `/jotta:setup` again.
 2. Run `jotta install --claude-plugin $ARGUMENTS`. It copies `.jotta/` and `.planning/`, sets `adapters.claude: plugin`
    in `.jotta/config.yaml` and writes only the permission rules to `.claude/`.
 3. When the result is `conflict`, list the paths and ask the user before running it again with

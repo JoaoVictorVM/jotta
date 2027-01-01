@@ -99,7 +99,7 @@ Local use works without Git or Orca. Autonomous GitHub execution blocks when Orc
 Install the package, then install the harness into the project where you want to use it:
 
 ```bash
-python -m pip install git+https://github.com/JoaoVictorVM/jotta.git
+python -m pip install jotta
 cd /path/to/project
 jotta install
 jotta doctor

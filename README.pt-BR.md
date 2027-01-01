@@ -99,7 +99,7 @@ O uso local funciona sem Git ou Orca. A execução autônoma no GitHub bloqueia 
 Instale o pacote e depois instale o harness no projeto em que deseja usá-lo:
 
 ```bash
-python -m pip install git+https://github.com/JoaoVictorVM/jotta.git
+python -m pip install jotta
 cd /caminho/do/projeto
 jotta install
 jotta doctor

@@ -6,7 +6,7 @@ description: Install the Jotta harness in this project and let the Jotta plugin 
 Set up Jotta in the current project.
 
 1. Run `jotta --version`. When the command is missing, stop and tell the user to install the CLI with
-   `python -m pip install git+https://github.com/JoaoVictorVM/jotta.git` and ask for this setup again.
+   `python -m pip install jotta` and ask for this setup again.
 2. Run `jotta install --codex-plugin`, adding `--mcp <server>` only when the user asked for one. It copies `.jotta/`
    and `.planning/`, sets `adapters.codex: plugin` in `.jotta/config.yaml` and keeps the rules, custom agents and
    sandbox settings in `.codex/`.
